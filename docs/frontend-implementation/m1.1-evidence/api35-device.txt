@@ -1,0 +1,6 @@
+fingerprint=google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys
+sdk=35
+size=Physical size: 720x1280
+density=Physical density: 420
+Override density: 320
+focus=  mCurrentFocus=Window{4a18189 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}

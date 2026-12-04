@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardrail — Frontend Design Final Review</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap');
+
+:root{
+  --blue50:#EBF4FF; --blue100:#D6E8FF; --blue200:#ADD1FF; --blue500:#0080FB;
+  --blue600:#0066D6; --blue700:#0050AD; --midnight:#0A1F5C; --deep:#071E4A;
+  --ink:#0B1430; --slate:#3F5073; --muted:#5E7094; --border:#D3E5FB;
+  --divider:#E8EFFB; --ice:#F4F8FF; --white:#fff; --cyan:#00F2FC; --uv:#4915F8;
+  --success:#12A150; --success-d:#0B7A3B; --success-t:#E6F6EC;
+  --warn:#F5A300; --warn-d:#8A5A00; --warn-t:#FFF4DB;
+  --err:#E5484D; --err-d:#B42328; --err-t:#FDECEC;
+  --off:#5E7094; --off-d:#3F5073; --off-t:#E8EFFB;
+  --uvt:#E7E0FF; --uvd:#3A2A8F;
+  --shadow-sm:0 2px 8px rgba(10,31,92,.06);
+  --shadow-md:0 8px 22px rgba(10,31,92,.12);
+  --shadow-lg:0 18px 42px rgba(10,31,92,.2);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#EAF1FA;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.ic-sm{width:18px;height:18px}
+.ic-xs{width:14px;height:14px}
+h1,h2,h3,h4,.pop{font-family:Poppins,Inter,sans-serif}
+.board-header{position:relative;overflow:hidden;background:var(--deep);color:#fff;padding:58px 64px 50px}
+.board-header:before{content:"";position:absolute;inset:0;background:
+  radial-gradient(620px 420px at 82% 5%,rgba(0,242,252,.24),transparent 62%),
+  radial-gradient(700px 500px at 110% 110%,rgba(73,21,248,.42),transparent 60%)}
+.board-header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--blue500),var(--uv))}
+.header-inner{position:relative;max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr 310px;gap:64px;align-items:center}
+.header-copy .eyebrow{color:var(--cyan)}
+.board-header h1{font-size:54px;line-height:1.05;letter-spacing:-.025em;margin:12px 0 16px;max-width:720px}
+.board-header p{font-size:17px;line-height:1.65;color:#C9D7EF;max-width:720px;margin:0}
+.header-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.meta-pill{font:600 11px Poppins;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);padding:8px 11px;border-radius:999px;color:#DCE7F8}
+.header-mark{display:flex;align-items:center;justify-content:center}
+.header-mark img{width:260px;filter:drop-shadow(0 24px 38px rgba(0,0,0,.35))}
+.board{max-width:1200px;margin:0 auto;padding:44px 32px 90px}
+.eyebrow{font:600 10px/1.4 Poppins;letter-spacing:.18em;text-transform:uppercase;color:var(--blue600)}
+.summary-strip{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;margin-bottom:50px}
+.summary-card{background:#fff;border:1px solid var(--border);border-radius:24px;padding:26px;box-shadow:var(--shadow-sm)}
+.summary-card h2{font-size:22px;line-height:1.3;margin:6px 0 9px;color:var(--midnight)}
+.summary-card p{font-size:13.5px;line-height:1.65;color:var(--slate);margin:0}
+.principle-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.principle{display:flex;gap:9px;font-size:12px;line-height:1.5;color:var(--slate)}
+.principle b{color:var(--ink);font-weight:600}
+.tick{width:20px;height:20px;border-radius:7px;background:var(--success-t);color:var(--success-d);display:grid;place-items:center;flex:none;margin-top:1px}
+.state-key{display:flex;flex-direction:column;gap:8px}
+.state-line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--divider);font-size:12px}
+.state-line:last-child{border-bottom:0}
+.state-line b{font-size:11.5px;font-weight:600}
+.state-line .state-chip{margin-left:auto}
+.state-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;font:600 9.5px/1 Poppins;white-space:nowrap;border:1px solid transparent}
+.state-chip .ic{width:13px;height:13px;stroke-width:2.1}
+.s-protected{background:var(--success-t);color:var(--success-d);border-color:rgba(18,161,80,.18)}
+.s-degraded{background:var(--warn-t);color:var(--warn-d);border-color:rgba(245,163,0,.22)}
+.s-unverified{background:var(--blue50);color:var(--blue700);border-color:rgba(0,128,251,.22)}
+.s-disabled{background:var(--off-t);color:var(--off-d);border-color:rgba(94,112,148,.18)}
+.s-offline{background:var(--uvt);color:var(--uvd);border-color:rgba(73,21,248,.18)}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;border-top:1px solid #D7E4F4;padding-top:34px;margin:56px 0 24px}
+.section-head:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.section-kicker{font:600 10px Poppins;letter-spacing:.16em;text-transform:uppercase;color:var(--blue600);margin-bottom:7px}
+.section-head h2{font-size:30px;line-height:1.15;margin:0;color:var(--midnight);letter-spacing:-.015em}
+.section-head p{max-width:480px;margin:0;font-size:13px;line-height:1.65;color:var(--slate)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 30px;align-items:start}
+figure{margin:0;min-width:0}
+.phone{position:relative;width:360px;max-width:100%;height:780px;margin:0 auto;border:7px solid #0B1A3F;border-radius:38px;background:var(--ice);overflow:hidden;box-shadow:0 16px 35px rgba(10,31,92,.2),0 2px 0 rgba(255,255,255,.15) inset;display:flex;flex-direction:column}
+.phone:after{content:"";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:104px;height:4px;border-radius:99px;background:#0B1A3F;opacity:.18;z-index:20}
+.screen{position:relative;flex:1;display:flex;flex-direction:column;background:var(--ice);overflow:hidden}
+.screen.dark{background:var(--deep);color:#fff}
+.statusbar{height:26px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 15px;font:600 9.5px Inter;color:var(--ink);background:transparent;z-index:8}
+.statusbar .sb-right{display:flex;align-items:center;gap:5px}
+.sb-signal{display:flex;align-items:flex-end;gap:1.5px;height:8px}
+.sb-signal i{display:block;width:2px;background:currentColor;border-radius:1px}
+.sb-signal i:nth-child(1){height:3px}.sb-signal i:nth-child(2){height:5px}.sb-signal i:nth-child(3){height:7px}.sb-signal i:nth-child(4){height:8px}
+.sb-battery{width:15px;height:8px;border:1px solid currentColor;border-radius:2.5px;position:relative}
+.sb-battery:after{content:"";position:absolute;inset:1.5px;right:3px;background:currentColor;border-radius:1px}
+.dark .statusbar{color:#fff}
+.appbar{height:54px;flex:none;display:flex;align-items:center;gap:10px;padding:0 17px;background:transparent}
+.appbar .title{font:600 16px Poppins;color:var(--midnight);letter-spacing:-.01em}
+.dark .appbar .title{color:#fff}
+.appbar .spacer{flex:1}
+.iconbtn{width:36px;height:36px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--midnight);padding:0}
+.iconbtn .ic{width:21px;height:21px}
+.dark .iconbtn{color:#fff}
+.brand-mini{display:flex;align-items:center;gap:8px;font:600 14px Poppins;color:var(--midnight)}
+.brand-mini img{width:24px;height:24px}
+.content{flex:1;min-height:0;overflow:hidden;padding:0 18px 12px}
+.content.scroll{overflow:hidden}
+.bottomnav{height:70px;flex:none;background:#fff;border-top:1px solid var(--divider);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 5px 5px;z-index:12}
+.navitem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8494B2;font:500 9px Inter}
+.navitem .ic{width:20px;height:20px;stroke-width:1.8}
+.navitem.active{color:var(--blue600)}
+.navitem.active .ic{stroke-width:2.1}
+h1,h2,h3,h4,p{margin:0}
+.h1{font-size:27px;line-height:1.18;letter-spacing:-.02em;color:var(--midnight)}
+.h2{font-size:20px;line-height:1.3;letter-spacing:-.01em;color:var(--midnight)}
+.h3{font-size:15px;line-height:1.35;color:var(--midnight);font-weight:600}
+.body{font-size:13px;line-height:1.62;color:var(--slate)}
+.small{font-size:11px;line-height:1.5;color:var(--muted)}
+.caption{font-size:9px;line-height:1.4;color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.btn{height:50px;border-radius:13px;border:0;display:flex;align-items:center;justify-content:center;gap:7px;font:600 13px Poppins;padding:0 18px;width:100%;letter-spacing:.005em}
+.btn .ic{width:18px;height:18px}
+.btn-primary{background:var(--blue600);color:#fff;box-shadow:0 4px 12px rgba(0,102,214,.18)}
+.btn-secondary{background:#fff;color:var(--midnight);border:1.5px solid #B8CBE4}
+.btn-ghost{background:transparent;color:var(--blue600)}
+.btn-danger{background:var(--err-d);color:#fff}
+.btn-dark-ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#fff}
+.btn-sm{height:36px;border-radius:10px;font-size:11px;width:auto;padding:0 12px}
+.card{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-sm)}
+.input{height:48px;border:1.5px solid #C7D8EE;background:#fff;border-radius:12px;display:flex;align-items:center;gap:9px;padding:0 12px;font-size:13px;color:var(--ink)}
+.input.placeholder{color:#8A9BBB}
+.input .ic{width:18px;height:18px;color:#8293B2}
+.input.focus{border-color:var(--blue500);box-shadow:0 0 0 3px rgba(0,242,252,.25)}
+.field{display:flex;flex-direction:column;gap:6px}
+.label{font:600 10.5px Poppins;color:var(--midnight)}
+.helper{font-size:9.5px;line-height:1.45;color:var(--muted)}
+.divider{height:1px;background:var(--divider);margin:0}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1;min-width:0}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--blue50);color:var(--blue700);display:grid;place-items:center;font:600 12px Poppins;flex:none;border:1px solid var(--blue100)}
+.avatar.green{background:var(--success-t);color:var(--success-d);border-color:#C9EAD7}
+.avatar.warm{background:var(--warn-t);color:var(--warn-d);border-color:#F6E0AF}
+.avatar.uv{background:var(--uvt);color:var(--uvd);border-color:#D5C9FF}
+.chev{color:#9AAAC4;display:grid;place-items:center}
+.chev .ic{width:17px;height:17px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;font:600 9px Poppins}
+.pill.blue{background:var(--blue50);color:var(--blue700)}
+.pill.green{background:var(--success-t);color:var(--success-d)}
+.pill.amber{background:var(--warn-t);color:var(--warn-d)}
+.pill.grey{background:var(--off-t);color:var(--off-d)}
+.pill.uv{background:var(--uvt);color:var(--uvd)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(160deg,#0A1F5C 0%,#071E4A 100%);border-radius:24px;color:#fff;padding:16px;box-shadow:0 12px 24px rgba(10,31,92,.2)}
+.hero:before{content:"";position:absolute;width:230px;height:230px;right:-112px;top:-100px;border-radius:50%;background:radial-gradient(circle,rgba(0,242,252,.26),transparent 66%)}
+.hero:after{content:"";position:absolute;left:16px;right:16px;top:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--blue500),var(--uv));opacity:.95}
+.hero .hero-label{display:flex;align-items:center;gap:6px;font:600 9px Poppins;letter-spacing:.09em;text-transform:uppercase;color:#B8CBEB}
+.hero .hero-top{position:relative;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.hero .state-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff}
+.hero .state-icon .ic{width:27px;height:27px}
+.hero.protected .state-icon{color:#76EFA8;background:rgba(18,161,80,.2)}
+.hero.degraded .state-icon{color:#FFD37A;background:rgba(245,163,0,.18)}
+.hero.unverified .state-icon{color:#8FD2FF;background:rgba(0,128,251,.2)}
+.hero.disabled .state-icon{color:#C0D0E8;background:rgba(94,112,148,.24)}
+.hero.offline .state-icon{color:#B9A7FF;background:rgba(73,21,248,.25)}
+.hero .hero-title{font:700 28px/1.1 Poppins;letter-spacing:-.02em;margin-top:13px;position:relative}
+.hero .hero-copy{position:relative;font-size:11.5px;line-height:1.55;color:#C9D8F1;margin-top:6px;max-width:260px}
+.hero .hero-time{position:relative;display:flex;align-items:center;gap:5px;font:500 9.5px Inter;color:#9FB3D6;margin-top:10px}
+.hero .hero-time .ic{width:12px;height:12px}
+.hero .hero-action{position:relative;margin-top:13px;display:flex;gap:7px}
+.hero .hero-action .btn{height:36px;width:auto;border-radius:10px;font-size:10px;padding:0 12px}
+.pre-banner{display:flex;align-items:center;gap:7px;background:#FFF8E8;border:1px solid #F6E0AF;color:#7D5400;border-radius:11px;padding:8px 10px;font:500 9.5px/1.45 Inter;margin-bottom:10px}
+.pre-banner .ic{width:15px;height:15px}
+.list-card{background:#fff;border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.list-row{display:flex;align-items:center;gap:10px;padding:11px 12px;min-height:48px}
+.list-row + .list-row{border-top:1px solid var(--divider)}
+.list-title{font:600 11.5px Poppins;color:var(--ink);line-height:1.3}
+.list-sub{font-size:9px;color:var(--muted);line-height:1.4;margin-top:2px}
+.mini-ic{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--blue50);color:var(--blue600)}
+.mini-ic .ic{width:16px;height:16px}
+.mini-ic.green{background:var(--success-t);color:var(--success-d)}
+.mini-ic.amber{background:var(--warn-t);color:var(--warn-d)}
+.mini-ic.grey{background:var(--off-t);color:var(--off-d)}
+.mini-ic.uv{background:var(--uvt);color:var(--uvd)}
+.switch{width:38px;height:22px;border-radius:99px;background:#C9D7E9;position:relative;flex:none}
+.switch:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.switch.on{background:var(--blue600)}
+.switch.on:after{left:19px}
+.switch:before{content:"";position:absolute;inset:0;border-radius:99px;border:1px solid rgba(10,31,92,.08)}
+.check{width:19px;height:19px;border-radius:6px;border:1.5px solid #B8CBE4;background:#fff;flex:none;display:grid;place-items:center}
+.check.on{background:var(--blue600);border-color:var(--blue600);color:#fff}
+.check.on .ic{width:12px;height:12px;stroke-width:2.6}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#E8EFF8;border-radius:11px;padding:3px;gap:2px}
+.seg span{height:27px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 9.5px Poppins;color:#657794}
+.seg .active{background:#fff;color:var(--midnight);box-shadow:0 1px 4px rgba(10,31,92,.1)}
+.section-label{display:flex;align-items:center;justify-content:space-between;margin:14px 0 7px}
+.section-label h3{font:600 12.5px Poppins;color:var(--midnight)}
+.section-label a{font:600 9px Poppins;color:var(--blue600);text-decoration:none}
+.sheet-head{width:34px;height:4px;border-radius:99px;background:#CAD8EA;margin:7px auto 3px}
+.fig-caption{padding:14px 4px 0;max-width:360px;margin:0 auto}
+.fig-caption h3{font-size:14px;line-height:1.3;margin-bottom:4px;color:var(--midnight)}
+.fig-caption p{font-size:10.5px;line-height:1.55;color:var(--slate);margin:0 0 6px}
+.fig-tags{display:flex;flex-wrap:wrap;gap:4px}
+.fig-tag{font:600 8px/1 Poppins;letter-spacing:.05em;text-transform:uppercase;background:#fff;border:1px solid #D6E4F3;color:#617493;padding:4px 6px;border-radius:5px}
+.phone-note{position:absolute;left:14px;right:14px;bottom:8px;z-index:15;background:rgba(10,31,92,.9);color:#fff;border-radius:9px;padding:6px 8px;font-size:8px;line-height:1.35;display:flex;gap:5px;align-items:center;box-shadow:0 4px 10px rgba(10,31,92,.2)}
+.phone-note .ic{width:12px;height:12px}
+.dark-hero{background:var(--deep);color:#fff}
+.welcome{flex:1;position:relative;background:
+ radial-gradient(460px 330px at 87% 10%,rgba(0,242,252,.22),transparent 68%),
+ radial-gradient(500px 440px at 108% 100%,rgba(73,21,248,.45),transparent 65%),
+ linear-gradient(165deg,#0A1F5C,#050F26);display:flex;flex-direction:column;padding:0 22px 20px;color:#fff;overflow:hidden}
+.welcome:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--blue500),var(--uv))}
+.welcome .brand-lockup{height:152px;width:auto;max-width:100%;margin:18px auto 0;display:block;filter:drop-shadow(0 16px 25px rgba(0,0,0,.32))}
+.welcome .eyebrow{color:var(--cyan);font-size:9px}
+.welcome h1{font:700 33px/1.1 Poppins;letter-spacing:-.025em;margin:12px 0 9px;max-width:285px}
+.welcome p{font-size:12px;line-height:1.65;color:#C1D1EB;max-width:288px}
+.value{display:flex;align-items:center;gap:8px;font:500 10px Inter;color:#D4E0F2;margin-top:11px}
+.value .v-ic{width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center;color:var(--cyan);flex:none}
+.value .ic{width:13px;height:13px}
+.welcome .actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.welcome .privacy{text-align:center;font:500 9px Inter;color:#8FA8CB;margin-top:12px}
+.welcome .privacy span{text-decoration:underline;text-underline-offset:2px}
+.authhead{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:8px 0 16px}
+.authhead img{width:42px;height:42px}
+.authhead h1{font:700 27px/1.16 Poppins;letter-spacing:-.02em;color:var(--midnight)}
+.authhead p{font-size:11px;line-height:1.6;color:var(--slate)}
+.form{display:flex;flex-direction:column;gap:13px}
+.info-banner{display:flex;gap:8px;align-items:flex-start;background:var(--blue50);border:1px solid #C8E0FF;color:#234A7A;border-radius:11px;padding:9px 10px;font:500 9.5px/1.5 Inter;margin-bottom:14px}
+.info-banner .ic{width:15px;height:15px;margin-top:1px;color:var(--blue600)}
+.muted-link{text-align:center;font:600 10px Poppins;color:var(--blue600);padding:11px 0}
+.form-foot{font-size:9px;line-height:1.5;color:var(--muted);text-align:center;margin-top:14px}
+.step{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.step .caption{font:600 9px Poppins;letter-spacing:.12em;text-transform:uppercase;color:var(--blue600)}
+.progress{display:flex;gap:4px}
+.progress i{display:block;width:21px;height:4px;border-radius:99px;background:#D7E5F4}
+.progress i.on{background:linear-gradient(90deg,var(--cyan),var(--blue500))}
+.intro h1{font:700 26px/1.16 Poppins;letter-spacing:-.02em;color:var(--midnight);margin-bottom:7px}
+.intro p{font-size:11px;line-height:1.6;color:var(--slate)}
+.steprow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--divider)}
+.steprow:last-child{border-bottom:0}
+.steprow .num{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;background:var(--success-t);color:var(--success-d);font:700 10px Poppins;flex:none}
+.steprow.active .num{background:var(--blue600);color:#fff;box-shadow:0 0 0 3px rgba(0,128,251,.12)}
+.steprow.pending .num{background:var(--off-t);color:var(--off);font-weight:600}
+.steprow .step-title{font:600 11.5px Poppins;color:var(--midnight);line-height:1.35}
+.steprow .step-sub{font-size:9px;line-height:1.4;color:var(--muted);margin-top:2px}
+.steprow .done{color:var(--success);display:grid;place-items:center}
+.steprow .done .ic{width:16px;height:16px}
+.callout{border-radius:13px;padding:11px;font-size:10px;line-height:1.55;color:var(--slate);background:var(--ice);border:1px solid #D9E6F6}
+.callout b{color:var(--midnight)}
+.diagram{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:12px 10px;background:#fff;border:1px solid var(--border);border-radius:14px;margin:13px 0}
+.diagram .node{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:62px;font-size:8px;line-height:1.25;text-align:center;color:var(--muted)}
+.diagram .node .mini-ic{width:28px;height:28px;border-radius:9px}
+.diagram .arrow{flex:1;height:1px;background:#C9D9EC;position:relative}
+.diagram .arrow:after{content:"";position:absolute;right:-1px;top:-2.5px;border-left:5px solid #C9D9EC;border-top:3px solid transparent;border-bottom:3px solid transparent}
+.auth-result{padding:4px 0}
+.result-icon{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;margin-bottom:2px}
+.result-icon .ic{width:34px;height:34px}
+.result-icon.green{background:var(--success-t);color:var(--success-d)}
+.result-icon.amber{background:var(--warn-t);color:var(--warn-d)}
+.result-icon.blue{background:var(--blue50);color:var(--blue700)}
+.result-icon.grey{background:var(--off-t);color:var(--off-d)}
+.result-icon.uv{background:var(--uvt);color:var(--uvd)}
+.result-title{font:700 32px/1.1 Poppins;letter-spacing:-.025em;color:var(--midnight);margin-top:10px}
+.result-copy{font-size:11.5px;line-height:1.6;color:var(--slate);margin-top:7px;max-width:292px}
+.evidence{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--divider);border:1px solid var(--divider);border-radius:13px;overflow:hidden;margin-top:14px}
+.ev{background:#fff;padding:9px 10px}
+.ev .k{font:600 8px Poppins;text-transform:uppercase;letter-spacing:.07em;color:#8494B2;margin-bottom:3px}
+.ev .v{font:600 10.5px Inter;color:var(--midnight);line-height:1.3}
+.contact-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--divider)}
+.contact-row:last-child{border-bottom:0}
+.avatar-stack{display:flex;padding-left:4px}
+.avatar-stack .avatar{width:28px;height:28px;margin-left:-6px;border:2px solid #fff;font-size:8px}
+.avatar-stack .more{background:var(--midnight);color:#fff;border-color:#fff}
+.alert-row{display:flex;align-items:center;gap:9px;padding:9px 0}
+.alert-row + .alert-row{border-top:1px solid var(--divider)}
+.alert-row .mini-ic{width:26px;height:26px;border-radius:8px}
+.alert-row .mini-ic .ic{width:14px;height:14px}
+.alert-row .time{font:500 8.5px Inter;color:var(--muted);white-space:nowrap}
+.state-label{display:flex;align-items:center;gap:6px;font:700 24px/1.1 Poppins;letter-spacing:-.02em;color:var(--midnight)}
+.state-label .ic{width:27px;height:27px}
+.state-label.green{color:var(--success-d)}.state-label.amber{color:var(--warn-d)}.state-label.blue{color:var(--blue700)}.state-label.grey{color:var(--off-d)}.state-label.uv{color:var(--uvd)}
+.state-card{border-radius:15px;padding:11px;border:1px solid}
+.state-card.green{background:var(--success-t);border-color:#CBEBD8}
+.state-card.amber{background:var(--warn-t);border-color:#F4DFAF}
+.state-card.blue{background:var(--blue50);border-color:#CDE2FF;border-style:dashed}
+.state-card.grey{background:var(--off-t);border-color:#D5E0EE}
+.state-card.uv{background:var(--uvt);border-color:#D8CDFD}
+.state-card .state-label{font-size:17px}
+.state-card .state-label .ic{width:20px;height:20px}
+.state-card p{font-size:9.5px;line-height:1.5;color:var(--slate);margin-top:4px}
+.state-card .next{font:600 8.5px Poppins;color:var(--midnight);margin-top:7px;display:flex;gap:4px;align-items:center}
+.sheet-title{text-align:center;font:600 10px Poppins;color:var(--midnight);padding:0 0 9px}
+.sheet-sub{text-align:center;font-size:9px;color:var(--muted);padding-bottom:10px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--divider);font-size:9.5px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:600;color:var(--midnight);text-align:right}
+.consent-row{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--divider)}
+.consent-row:last-child{border-bottom:0}
+.consent-row .check{margin-top:1px}
+.consent-row .ct{font:600 10.5px Poppins;color:var(--midnight);line-height:1.35}
+.consent-row .cs{font-size:8.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+.webchrome{height:28px;background:#E8EFF8;border-bottom:1px solid #D8E4F2;display:flex;align-items:center;justify-content:center;gap:5px;font:500 8px Inter;color:#7285A0;flex:none}
+.webchrome .ic{width:11px;height:11px}
+.web-sheet{background:#fff;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.web-body{padding:16px 18px 20px;flex:1;overflow:hidden}
+.web-logo{height:38px;width:auto;display:block;margin:0 auto 15px}
+.web-body h1{font:700 24px/1.16 Poppins;letter-spacing:-.02em;color:var(--midnight);margin-bottom:7px}
+.web-body .lead{font-size:10.5px;line-height:1.6;color:var(--slate)}
+.consent-box{border:1px solid var(--border);border-radius:14px;padding:3px 11px;margin:12px 0 10px}
+.consent-box .consent-row{padding:8px 0}
+.web-actions{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.web-footer{text-align:center;font-size:8px;color:var(--muted);padding:8px 14px 14px}
+.web-success{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 10px 0}
+.web-success .result-icon{width:62px;height:62px;border-radius:20px}
+.web-success h1{font:700 26px/1.16 Poppins;color:var(--midnight);margin:15px 0 8px}
+.web-success p{font-size:10.5px;line-height:1.6;color:var(--slate)}
+.savedot{width:5px;height:5px;border-radius:50%;background:currentColor;margin-top:4px;flex:none}
+.tiny{font-size:8.5px;line-height:1.4;color:var(--muted)}
+.mt4{margin-top:4px}.mt6{margin-top:6px}.mt8{margin-top:8px}.mt10{margin-top:10px}.mt12{margin-top:12px}.mt14{margin-top:14px}.mt16{margin-top:16px}
+.flex1{flex:1}.center{text-align:center}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:1120px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.header-inner{grid-template-columns:1fr 230px}.header-mark img{width:210px}}
+@media(max-width:840px){.board-header{padding:40px 24px}.header-inner{grid-template-columns:1fr}.header-mark{display:none}.board{padding:30px 18px 60px}.grid{grid-template-columns:1fr;gap:42px}.summary-strip{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:8px}.phone{margin:0 auto}.board-header h1{font-size:40px}}
+@media(max-width:420px){.phone{border-width:5px;border-radius:32px;height:760px}.grid{gap:34px}.board{padding-left:8px;padding-right:8px}.summary-card{padding:20px}.principle-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3V9.6h.09A1.7 1.7 0 0 0 4.65 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.5 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.14.4.36.74.6 1 .3.3.7.45 1.1.45H21v4h-.09a1.7 1.7 0 0 0-1.51.55Z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-shield-half" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 4v16"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-shield-off" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m4 4 16 16"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.7 5.1A5 5 0 0 1 18 9a4 4 0 0 1 2.8 1.2M6.2 6.2A5 5 0 0 0 6 16h9"/><path d="M9 20h7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.9.4-1.4 1-1.4 1.9"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 10.6a3 3 0 0 0 4.2 4.2"/><path d="M9.3 5.4A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 4"/><path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.2-.9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 2 2"/><path d="m14 9 2 2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 15h10l1-15"/><path d="M10 10v7M14 10v7"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-privacy" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M9 12h6"/></symbol>
+  <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="15" height="11" rx="2"/><path d="M8 19h5"/><path d="M17 9h4a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+  <symbol id="i-pause-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M8.5 8.5A10.5 10.5 0 0 1 21 9"/><path d="M5 12.5a15 15 0 0 1 2.2-1.6"/><path d="M8.5 16a6 6 0 0 1 7 0"/><path d="M12 20h.01"/></symbol>
+</svg>
+
+<header class="board-header">
+  <div class="header-inner">
+    <div class="header-copy">
+      <div class="eyebrow">Frontend design phase 1 · November 2026</div>
+      <h1>Clarity you can trust.</h1>
+      <p>A mobile-first UX/UI direction for Guardrail’s owner app and contact consent pages. Protection is stated honestly, control stays with the user, and no state is reduced to a comforting on/off switch.</p>
+      <div class="header-meta">
+        <span class="meta-pill">Design review only</span>
+        <span class="meta-pill">Android first</span>
+        <span class="meta-pill">No implementation</span>
+        <span class="meta-pill">M7 verified</span>
+        <span class="meta-pill">Final revision</span>
+      </div>
+    </div>
+    <div class="header-mark"><img src="../../Guardrail-Brand-Kit/logo/guardrail-logo-dark.svg" alt="Guardrail"></div>
+  </div>
+</header>
+
+<main class="board">
+  <section class="summary-strip">
+    <article class="summary-card">
+      <div class="eyebrow">The direction</div>
+      <h2>Steady clarity, not security theatre.</h2>
+      <p>Ice, Midnight, and Guardrail Blue carry the calm. State colour appears only where it carries meaning. The interface explains what was verified, when, and what it does not cover — then leaves the next choice with the user.</p>
+      <div class="principle-list">
+        <div class="principle"><span class="tick"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><span><b>Evidence before reassurance.</b> State, timestamp, then support.</span></div>
+        <div class="principle"><span class="tick"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><span><b>No judgment.</b> “Protection off” is neutral, never red shame.</span></div>
+        <div class="principle"><span class="tick"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><span><b>No surveillance.</b> No domains, titles, or browsing history.</span></div>
+        <div class="principle"><span class="tick"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><span><b>Two-sided consent.</b> Contact and owner must both allow an alert.</span></div>
+      </div>
+    </article>
+    <article class="summary-card">
+      <div class="eyebrow">The five states</div>
+      <h2>Distinct by label, icon, and colour.</h2>
+      <div class="state-key mt10">
+        <div class="state-line"><span class="s-protected state-chip"><svg class="ic"><use href="#i-shield-check"/></svg>Protected</span><b>Verified at the last check</b></div>
+        <div class="state-line"><span class="s-degraded state-chip"><svg class="ic"><use href="#i-shield-half"/></svg>Partly protected</span><b>Some checks did not pass</b></div>
+        <div class="state-line"><span class="s-unverified state-chip"><svg class="ic"><use href="#i-help"/></svg>Checking protection</span><b>Not yet confirmed</b></div>
+        <div class="state-line"><span class="s-disabled state-chip"><svg class="ic"><use href="#i-shield-off"/></svg>Protection off</span><b>Currently off</b></div>
+        <div class="state-line"><span class="s-offline state-chip"><svg class="ic"><use href="#i-cloud-off"/></svg>Not reporting</span><b>No recent check-in</b></div>
+      </div>
+    </article>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">01 · Entry</div><h2>Onboarding &amp; authentication</h2></div>
+    <p>A short, honest first run. Account creation never reveals whether an email exists, device setup waits for informed VPN consent, and the first status shown is the server’s evaluated state — not an optimistic claim.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="welcome">
+            <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+            <img class="brand-lockup" src="../../Guardrail-Brand-Kit/logo/guardrail-logo-dark.svg" alt="Guardrail logo">
+            <div class="eyebrow">Protection without judgment</div>
+            <h1>A steadier way to stay protected.</h1>
+            <p>Guardrail helps block known adult websites and supported DNS destinations on this phone. It can’t filter every app, network, downloaded file, or image inside an app. It can also let someone you trust know when protection needs attention.</p>
+            <div>
+              <div class="value"><span class="v-ic"><svg class="ic"><use href="#i-phone"/></svg></span>Works on this device</div>
+              <div class="value"><span class="v-ic"><svg class="ic"><use href="#i-eye-off"/></svg></span>No browsing history</div>
+              <div class="value"><span class="v-ic"><svg class="ic"><use href="#i-users"/></svg></span>You choose who is in the loop</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary">Create account</button>
+              <button class="btn btn-dark-ghost">Sign in</button>
+              <div class="privacy">By continuing you can review <span>Privacy at Guardrail</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>AUTH-01 · Welcome</h3><p>The promise is bounded: filtering on this device and optional accountability. No “you’re safe” claim before setup.</p><div class="fig-tags"><span class="fig-tag">Brand entry</span><span class="fig-tag">Static</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title">Create account</div></div>
+          <div class="content">
+            <div class="authhead">
+              <img src="../../Guardrail-Brand-Kit/logo/guardrail-icon.svg" alt="">
+              <h1>Start with one account.</h1>
+              <p>Your devices and trusted contacts stay together under this account.</p>
+            </div>
+            <div class="form">
+              <div class="field"><label class="label">Email</label><div class="input placeholder"><svg class="ic"><use href="#i-mail"/></svg>you@example.com</div></div>
+              <div class="field"><label class="label">Password</label><div class="input"><svg class="ic"><use href="#i-lock"/></svg><span class="grow" style="letter-spacing:2px">••••••••••</span><svg class="ic"><use href="#i-eye"/></svg></div><div class="helper">Use a password you don’t reuse.</div></div>
+              <button class="btn btn-primary">Create account</button>
+              <div class="muted-link">I already have an account</div>
+            </div>
+            <div class="form-foot">We use your email for sign-in and account notices. Trusted contacts only see it if you invite them.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>AUTH-02 · Create account</h3><p>No “email available” disclosure, no fake verification email, no marketing pre-check. Success always leads to sign-in with neutral copy.</p><div class="fig-tags"><span class="fig-tag">POST /auth/register</span><span class="fig-tag">202 non-enumerating</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button></div>
+          <div class="content">
+            <div class="authhead" style="margin-top:22px">
+              <img src="../../Guardrail-Brand-Kit/logo/guardrail-icon.svg" alt="">
+              <h1>Welcome back.</h1>
+              <p>Sign in to check protection, contacts, and alerts.</p>
+            </div>
+            <div class="info-banner"><svg class="ic"><use href="#i-info"/></svg><span>Account request received. Sign in to continue.</span></div>
+            <div class="form">
+              <div class="field"><label class="label">Email</label><div class="input focus"><svg class="ic"><use href="#i-mail"/></svg>you@example.com</div></div>
+              <div class="field"><label class="label">Password</label><div class="input"><svg class="ic"><use href="#i-lock"/></svg><span class="grow" style="letter-spacing:2px">••••••••••</span><svg class="ic"><use href="#i-eye"/></svg></div></div>
+              <button class="btn btn-primary">Sign in</button>
+              <div class="muted-link">Create an account</div>
+            </div>
+            <div class="form-foot">If a session is reused, Guardrail will ask you to sign in again.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>AUTH-03 · Sign in</h3><p>Generic credential errors. No “forgot password” until a reset contract exists. Refresh reuse ends in AUTH-04, not a quiet retry loop.</p><div class="fig-tags"><span class="fig-tag">POST /auth/login</span><span class="fig-tag">Secure storage</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">02 · Setup</div><h2>Informed enrollment</h2></div>
+    <p>What Guardrail sees is explained before access is requested. The Android VPN dialog is never imitated, and setup cannot end in “Protected” without a verified check.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="content">
+            <div class="step"><span class="caption">Step 1 of 4</span><span class="progress"><i class="on"></i><i></i><i></i><i></i></span></div>
+            <div class="intro"><h1>Let’s set up Guardrail on this phone.</h1><p>A quick, honest look at what Guardrail does — and does not cover — before anything is turned on.</p></div>
+            <div class="list-card mt12" style="padding:0 12px">
+              <div class="steprow"><span class="num"><svg class="ic ic-sm"><use href="#i-shield"/></svg></span><div class="grow"><div class="step-title">Blocks known adult sites</div><div class="step-sub">Supported DNS destinations only. It does not inspect page content or images inside apps.</div></div></div>
+              <div class="steprow"><span class="num"><svg class="ic ic-sm"><use href="#i-activity"/></svg></span><div class="grow"><div class="step-title">Reports protection state</div><div class="step-sub">Device status, policy version, and signed check-ins — never browsing.</div></div></div>
+              <div class="steprow"><span class="num"><svg class="ic ic-sm"><use href="#i-eye-off"/></svg></span><div class="grow"><div class="step-title">Never sees your history</div><div class="step-sub">No domains, URLs, page titles, messages, or screenshots.</div></div></div>
+              <div class="steprow"><span class="num"><svg class="ic ic-sm"><use href="#i-users"/></svg></span><div class="grow"><div class="step-title">Can notify someone you trust</div><div class="step-sub">Only classes you both allow. They cannot control this phone.</div></div></div>
+            </div>
+            <div class="callout mt10"><b>You stay in control.</b> You can pause alerts, remove contacts, or turn protection off. Guardrail will say when it cannot verify protection.</div>
+            <div class="stack mt14"><button class="btn btn-primary">Continue</button><button class="btn btn-ghost" style="height:34px">Sign out</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-01 · What Guardrail does</h3><p>Informed consent for the device, not a feature tour. The four facts map to enforcement, reporting, privacy, and accountability.</p><div class="fig-tags"><span class="fig-tag">No API</span><span class="fig-tag">First run</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:13px;color:var(--muted)">Pixel 9 · Android</div></div>
+          <div class="content">
+            <div class="step"><span class="caption">Step 3 of 4</span><span class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+            <div class="intro"><h1>Android will ask to allow a VPN connection.</h1><p>This is how Android gives a local filter access to DNS. Guardrail uses it only for that.</p></div>
+            <div class="diagram">
+              <div class="node"><span class="mini-ic"><svg class="ic"><use href="#i-phone"/></svg></span>This phone</div><span class="arrow"></span>
+              <div class="node"><span class="mini-ic green"><svg class="ic"><use href="#i-shield-check"/></svg></span>Local Guardrail filter</div><span class="arrow"></span>
+              <div class="node"><span class="mini-ic grey"><svg class="ic"><use href="#i-wifi-off"/></svg></span>Internet</div>
+            </div>
+            <div class="stack" style="gap:8px">
+              <div class="row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><span class="small" style="color:var(--slate)">Used only for DNS filtering on this phone.</span></div>
+              <div class="row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><span class="small" style="color:var(--slate)">Does not route browsing through Guardrail servers.</span></div>
+              <div class="row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><span class="small" style="color:var(--slate)">Can be turned off later in Android settings.</span></div>
+            </div>
+            <div class="callout mt12"><b>If you decline, protection stays off.</b> Guardrail will not pretend the VPN is active, and it will not ask again in a loop.</div>
+            <div class="stack mt14"><button class="btn btn-primary">Continue to Android</button><button class="btn btn-secondary">Not now</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-03 · Enable protection</h3><p>A local-only explanation before the system dialog. No fake permission sheet, no Accessibility request, no coercive copy.</p><div class="fig-tags"><span class="fig-tag">System consent</span><span class="fig-tag">Local DNS</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="content">
+            <div style="width:82px;height:82px;border-radius:50%;background:conic-gradient(var(--blue500) 0 68%,#DFEAF7 68% 100%);display:grid;place-items:center;margin:14px auto 10px">
+              <div style="width:66px;height:66px;border-radius:50%;background:var(--ice);display:grid;place-items:center;color:var(--blue600)"><svg class="ic" style="width:30px;height:30px"><use href="#i-shield-check"/></svg></div>
+            </div>
+            <div class="intro center"><h1 style="font-size:24px">Setting up protection.</h1><p>Four checks. Nothing is marked complete until it actually is.</p></div>
+            <div class="list-card mt14" style="padding:0 12px">
+              <div class="steprow"><span class="num"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><div class="grow"><div class="step-title">Private key created</div><div class="step-sub">Stored in Android Keystore; not exportable.</div></div><span class="done"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="steprow"><span class="num"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><div class="grow"><div class="step-title">Phone registered</div><div class="step-sub">Guardrail registers this device without receiving browsing data.</div></div><span class="done"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="steprow"><span class="num"><svg class="ic ic-xs"><use href="#i-check"/></svg></span><div class="grow"><div class="step-title">Policy downloaded</div><div class="step-sub">Version 7 is available offline.</div></div><span class="done"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="steprow active"><span class="num"><span class="savedot" style="background:#fff;margin:0"></span></span><div class="grow"><div class="step-title">Checking protection</div><div class="step-sub">Waiting for a signed heartbeat and server evaluation.</div></div></div>
+            </div>
+            <div class="callout mt10">This can take a few seconds. If it fails, Guardrail will show what is still unverified.</div>
+            <div style="text-align:center;margin-top:14px" class="tiny">Sign out</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-04 · Setting up</h3><p>Progress names real steps. The final state comes from a status read after heartbeat; a network failure never shows green.</p><div class="fig-tags"><span class="fig-tag">Register</span><span class="fig-tag">Policy</span><span class="fig-tag">Heartbeat</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="content auth-result" style="padding-top:22px">
+            <div class="result-icon green"><svg class="ic"><use href="#i-shield-check"/></svg></div>
+            <div class="result-title">Protected</div>
+            <div class="result-copy">Local filtering components were verified at the last check. Guardrail will keep checking and reporting the state it can verify.</div>
+            <div class="evidence">
+              <div class="ev"><div class="k">Last check</div><div class="v">Just now</div></div>
+              <div class="ev"><div class="k">Policy</div><div class="v">Version 7</div></div>
+            </div>
+            <div class="card mt12" style="padding:12px">
+              <div class="h3">What this means</div>
+              <div class="body mt4" style="font-size:10px">Guardrail verified its local filtering components. It cannot guarantee every app, network, downloaded file, or explicit image or video inside an app.</div>
+              <div class="row mt8" style="color:var(--blue600);font:600 9px Poppins">How protection states work <svg class="ic ic-xs"><use href="#i-chevron-right"/></svg></div>
+            </div>
+            <div class="stack mt14"><button class="btn btn-primary">Continue</button><button class="btn btn-ghost" style="height:36px">Review details</button></div>
+            <div class="tiny center mt8">You can change this device later in Settings.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-05 · Setup result</h3><p>The first “Protected” is bounded by evidence and a limitation. “Continue” is the happy path; the state itself is never rounded up.</p><div class="fig-tags"><span class="fig-tag">Status</span><span class="fig-tag">Evidence</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="brand-mini"><img src="../../Guardrail-Brand-Kit/logo/guardrail-icon.svg" alt="">Guardrail</div><div class="spacer"></div><button class="pill blue" style="border:1px solid #C9E0FF;height:28px"><svg class="ic ic-xs"><use href="#i-phone"/></svg>Pixel 9<svg class="ic ic-xs"><use href="#i-chevron-right"/></svg></button></div>
+          <div class="content">
+            <div class="hero protected">
+              <div class="hero-top"><div class="state-icon"><svg class="ic"><use href="#i-shield-check"/></svg></div><span class="s-protected state-chip"><svg class="ic"><use href="#i-shield-check"/></svg>PROTECTED</span></div>
+              <div class="hero-title">Protected</div>
+              <div class="hero-copy">Local filtering components were verified at the last check.</div>
+              <div class="hero-time"><svg class="ic"><use href="#i-clock"/></svg>Checked 2 min ago · Policy v7</div>
+              <div class="hero-action"><button class="btn btn-dark-ghost">View details</button></div>
+            </div>
+            <div class="section-label"><h3>Last applied policy</h3><a>v7 · See all</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Known adult domains</div><div class="list-sub">DNS policy · configured</div></div><span class="pill grey">Configured</span></div>
+              <div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Safe search</div><div class="list-sub">Policy setting · configured</div></div><span class="pill grey">Configured</span></div>
+              <div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Known proxies</div><div class="list-sub">DNS policy · configured</div></div><span class="pill grey">Configured</span></div>
+            </div>
+            <div class="section-label"><h3>Trusted contacts</h3><a>Manage</a></div>
+            <div class="card" style="padding:11px;display:flex;align-items:center;gap:9px">
+              <div class="avatar-stack"><span class="avatar green">AM</span><span class="avatar warm">JR</span><span class="avatar more">+1</span></div>
+              <div class="grow"><div class="list-title">3 people in the loop</div><div class="list-sub">1 invitation still pending</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span>
+            </div>
+            <div class="section-label"><h3>Recent alert activity</h3><a>View all</a></div>
+            <div class="card" style="padding:0 11px">
+              <div class="alert-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title">Protection off</div><div class="list-sub">Alex · sent to email service</div></div><span class="time">2h</span></div>
+              <div class="alert-row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Protection restored</div><div class="list-sub">Jordan · sent to email service</div></div><span class="time">3h</span></div>
+            </div>
+          </div>
+          <div class="bottomnav">
+            <div class="navitem active"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem"><svg class="ic"><use href="#i-settings"/></svg>Settings</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>HOME-01 · Dashboard · Protected</h3><p>State first, then evidence, last applied policy, people, and alert delivery. No browsing detail. The strongest claim is “verified at the last check.”</p><div class="fig-tags"><span class="fig-tag">Status</span><span class="fig-tag">Policy</span><span class="fig-tag">Contacts</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="brand-mini"><img src="../../Guardrail-Brand-Kit/logo/guardrail-icon.svg" alt="">Guardrail</div><div class="spacer"></div><button class="pill blue" style="border:1px solid #C9E0FF;height:28px"><svg class="ic ic-xs"><use href="#i-phone"/></svg>Pixel 9<svg class="ic ic-xs"><use href="#i-chevron-right"/></svg></button></div>
+          <div class="content">
+            <div class="pre-banner"><svg class="ic"><use href="#i-wifi-off"/></svg><span>Showing the last status received. It is not a live check.</span></div>
+            <div class="hero offline">
+              <div class="hero-top"><div class="state-icon"><svg class="ic"><use href="#i-cloud-off"/></svg></div><span class="s-offline state-chip"><svg class="ic"><use href="#i-cloud-off"/></svg>OFFLINE_OR_UNREACHABLE</span></div>
+              <div class="hero-title">Not reporting</div>
+              <div class="hero-copy">No recent check-in. The phone may be off or offline; this does not confirm protection was removed.</div>
+              <div class="hero-time"><svg class="ic"><use href="#i-clock"/></svg>Last check 12 min ago · 10:42 UTC · Policy v7</div>
+              <div class="hero-action"><button class="btn btn-dark-ghost"><svg class="ic ic-xs"><use href="#i-refresh"/></svg>Check again</button><button class="btn btn-dark-ghost">Why?</button></div>
+            </div>
+            <div class="section-label"><h3>Last applied policy</h3><a>v7</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Known adult domains</div><div class="list-sub">Configuration at last report</div></div><span class="pill grey">Configured</span></div>
+              <div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Safe search</div><div class="list-sub">Configuration at last report</div></div><span class="pill grey">Configured</span></div>
+            </div>
+            <div class="section-label"><h3>Trusted contacts</h3><a>Manage</a></div>
+            <div class="card" style="padding:11px;display:flex;align-items:center;gap:9px">
+              <div class="avatar-stack"><span class="avatar green">AM</span><span class="avatar warm">JR</span><span class="avatar more">+1</span></div><div class="grow"><div class="list-title">3 people in the loop</div><div class="list-sub">Alert delivery continues independently</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span>
+            </div>
+            <div class="callout mt10" style="background:#F7F4FF;border-color:#DED4FC"><b>Current enforcement not verified.</b> The policy above is configuration from the last report, not proof filtering is running. A missed check-in is not proof of tampering.</div>
+          </div>
+          <div class="bottomnav">
+            <div class="navitem active"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem"><svg class="ic"><use href="#i-settings"/></svg>Settings</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>HOME-01 · Dashboard · Not reporting</h3><p>The offline state is violet and calm. It names the unknown cause, offers a refresh, and explicitly rejects the tampering inference.</p><div class="fig-tags"><span class="fig-tag">Server-derived state</span><span class="fig-tag">No accusation</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">03 · Ownership</div><h2>Status detail &amp; trusted contacts</h2></div>
+    <p>Every state can be inspected. Consent is shown as two independent decisions, invitations never expose tokens, and removing a person is clearly different from suspending them.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button><div class="title" style="font-size:14px">Protection status</div><div class="spacer"></div><button class="iconbtn" aria-label="Info"><svg class="ic"><use href="#i-info"/></svg></button></div>
+          <div class="content">
+            <div class="state-card amber">
+              <div class="state-label amber"><svg class="ic"><use href="#i-shield-half"/></svg>Partly protected</div>
+              <p>Some protection is active, but not every check passed.</p>
+              <div class="next">DEGRADED <svg class="ic ic-xs"><use href="#i-chevron-right"/></svg></div>
+            </div>
+            <div class="evidence" style="margin-top:10px">
+              <div class="ev"><div class="k">Last check</div><div class="v">2 min ago</div></div><div class="ev"><div class="k">Heartbeat age</div><div class="v">124 sec</div></div>
+              <div class="ev"><div class="k">Last applied policy</div><div class="v">v7</div></div><div class="ev"><div class="k">Latest policy</div><div class="v">v7</div></div>
+            </div>
+            <div class="section-label"><h3>What this check covers</h3></div>
+            <div class="list-card" style="padding:0 12px">
+              <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Local DNS filtering</div><div class="list-sub">Adult domains and known proxies</div></div><span class="pill green">Verified</span></div>
+              <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic amber"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title">Search restrictions</div><div class="list-sub">Safe search did not confirm</div></div><span class="pill amber">Check</span></div>
+              <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Policy freshness</div><div class="list-sub">Applied version matches latest</div></div><span class="pill green">Current</span></div>
+            </div>
+            <div class="callout mt10"><b>What this does not cover.</b> Every app, network, downloaded file, or explicit image or video inside an app. Account security is separate. “Protected” is not an absolute guarantee.</div>
+            <div class="stack mt12"><button class="btn btn-primary">Try to restore protection</button><button class="btn btn-ghost" style="height:36px">How states work</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>HOME-02 · Protection details</h3><p>Evidence is inspectable. The scope card is mandatory, not legal garnish. The exact server state stays available without becoming the headline.</p><div class="fig-tags"><span class="fig-tag">Status</span><span class="fig-tag">Policy</span><span class="fig-tag">Scope</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button><div class="title" style="font-size:14px">How protection states work</div></div>
+          <div class="content">
+            <div class="intro"><p>Guardrail distinguishes five states so that “off,” “not reporting,” and “not yet checked” are never treated as the same thing.</p></div>
+            <div class="stack" style="gap:8px;margin-top:10px">
+              <div class="state-card green"><div class="state-label green"><svg class="ic"><use href="#i-shield-check"/></svg>Protected</div><p>Local filtering components were verified at the last check.</p><div class="next">Usual next step: none</div></div>
+              <div class="state-card amber"><div class="state-label amber"><svg class="ic"><use href="#i-shield-half"/></svg>Partly protected</div><p>Some protection is active; not every check passed.</p><div class="next">Review protection</div></div>
+              <div class="state-card blue"><div class="state-label blue"><svg class="ic"><use href="#i-help"/></svg>Checking protection</div><p>Guardrail has not confirmed the enforcing components yet.</p><div class="next">Check again</div></div>
+              <div class="state-card grey"><div class="state-label grey"><svg class="ic"><use href="#i-shield-off"/></svg>Protection off</div><p>Filtering is currently turned off on this phone.</p><div class="next">Turn protection on</div></div>
+              <div class="state-card uv"><div class="state-label uv"><svg class="ic"><use href="#i-cloud-off"/></svg>Not reporting</div><p>No recent check-in. The phone may be off or offline; this does not confirm removal.</p><div class="next">Check again</div></div>
+            </div>
+            <div class="callout mt10" style="background:#F7F4FF;border-color:#DED4FC"><b>No missed check-in is an accusation.</b> Guardrail reports only what the evidence supports.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>HOME-04 · State guide</h3><p>A shared explainer for onboarding, Home, and recovery. The state names stay learnable because they never change across surfaces.</p><div class="fig-tags"><span class="fig-tag">Static</span><span class="fig-tag">Five states</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="title">Trusted contacts</div><div class="spacer"></div><button class="btn btn-primary btn-sm"><svg class="ic ic-xs"><use href="#i-plus"/></svg>Invite</button></div>
+          <div class="content">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="small">People who can be told when protection needs attention.</span><span class="pill blue">2 of 5</span></div>
+            <div class="seg"><span class="active">Active 2</span><span>Invitations 1</span><span>Ended 1</span></div>
+            <div class="section-label"><h3>Active</h3><a>Email only</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="avatar green">AM</span><div class="grow"><div class="list-title">Alex Morgan</div><div class="list-sub">alex@example.test · 3 alert types</div></div><span class="pill green">Accepted</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+              <div class="list-row"><span class="avatar warm">JR</span><div class="grow"><div class="list-title">Jordan Reyes</div><div class="list-sub">jordan@example.test · 2 alert types</div></div><span class="pill green">Accepted</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            </div>
+            <div class="section-label"><h3>Invitations</h3><a>1 pending</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="avatar">SK</span><div class="grow"><div class="list-title">Sam Kim</div><div class="list-sub">sam@example.test · expires in 2 days</div></div><span class="pill amber">Pending</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            </div>
+            <div class="callout mt10"><b>No resend button.</b> If an invitation expires, remove it and invite again. This is a current API limitation, not a hidden action.</div>
+          </div>
+          <div class="bottomnav"><div class="navitem"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem active"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem"><svg class="ic"><use href="#i-settings"/></svg>Settings</div></div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>CONT-01 · Trusted contacts</h3><p>Active, pending, and ended are separate local filters over the complete API list. Contact emails stay in the authenticated owner surface.</p><div class="fig-tags"><span class="fig-tag">Contacts</span><span class="fig-tag">Preferences</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title">Invite a contact</div></div>
+          <div class="content">
+            <div class="intro"><h1 style="font-size:22px">Someone you trust.</h1><p>They’ll get an email with a link to review and accept. You’ll see when they respond.</p></div>
+            <div class="form mt10">
+              <div class="field"><label class="label">Name</label><div class="input">Alex Morgan</div></div>
+              <div class="field"><label class="label">Email</label><div class="input focus">alex@example.test</div></div>
+            </div>
+            <div class="section-label"><h3>What they can receive</h3><a>Email only</a></div>
+            <div class="card" style="padding:3px 11px">
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><span class="savedot" style="background:var(--success)"></span><span class="grow list-title" style="font-size:10.5px">Phone not reporting</span><span class="pill green">Default</span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><span class="savedot" style="background:var(--success)"></span><span class="grow list-title" style="font-size:10.5px">Integrity problem</span><span class="pill green">Default</span></div>
+              <div class="row" style="padding:7px 0"><span class="savedot" style="background:#C6D4E6"></span><span class="grow list-title" style="font-size:10.5px">Other alert classes</span><span class="pill grey">They choose</span></div>
+            </div>
+            <div class="callout mt10"><b>Both of you decide.</b> They choose their consent. You choose what you share after they accept. An alert is sent only when both are on.</div>
+            <div class="stack mt12"><button class="btn btn-primary">Send invitation</button><button class="btn btn-ghost" style="height:34px">Cancel</button></div>
+            <div class="tiny center mt6">Invitation links are single-use and expire. Guardrail never shows you the link.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>CONT-02 · Invite contact</h3><p>The success sheet says “invitation requested,” never “delivered.” Owner permissions are explained as a later, two-sided step.</p><div class="fig-tags"><span class="fig-tag">POST contacts</span><span class="fig-tag">No token returned</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Contact</div><div class="spacer"></div><button class="iconbtn" aria-label="More"><svg class="ic"><use href="#i-settings"/></svg></button></div>
+          <div class="content">
+            <div class="row" style="padding:6px 0 10px"><span class="avatar green" style="width:48px;height:48px;font-size:15px">AM</span><div class="grow"><div class="h2" style="font-size:19px">Alex Morgan</div><div class="small">alex@example.test</div><div class="row" style="margin-top:5px"><span class="pill green">Accepted</span><span class="tiny">since 8 Nov</span></div></div></div>
+            <div class="section-label"><h3>What you both allow</h3><a>Edit</a></div>
+            <div class="list-card" style="padding:0 11px">
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Phone not reporting</div><div class="list-sub">They allow · you allow</div></div><span class="pill green">On</span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Integrity problem</div><div class="list-sub">They allow · you allow</div></div><span class="pill green">On</span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Filtering unavailable</div><div class="list-sub">They allow · you allow</div></div><span class="pill green">On</span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Protection off</div><div class="list-sub">They opted out</div></div><span class="pill grey">Off</span></div>
+              <div class="row" style="padding:7px 0"><div class="grow"><div class="list-title" style="font-size:10.5px">Protection restored</div><div class="list-sub">They allow · you allow</div></div><span class="pill green">On</span></div>
+            </div>
+            <div class="section-label"><h3>Recent alert emails</h3><a>View activity</a></div>
+            <div class="card" style="padding:0 11px"><div class="alert-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title">Protection off</div><div class="list-sub">Sent to email service</div></div><span class="time">2h</span></div></div>
+            <div class="stack mt10" style="gap:7px"><button class="btn btn-secondary" style="height:42px">Edit alert permissions</button><button class="btn btn-ghost" style="height:32px;color:var(--err-d)">Suspend contact</button><button class="btn btn-ghost" style="height:30px;font-size:9px;color:var(--muted)">Remove permanently</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>CONT-03 · Contact detail</h3><p>The matrix never merges consent and permission. “They opted out” is shown as a choice, not a failure. Suspension and deletion remain separate.</p><div class="fig-tags"><span class="fig-tag">Preferences</span><span class="fig-tag">Delivery</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure invitation</div>
+          <div class="web-sheet">
+            <div class="web-body">
+              <img class="web-logo" src="../../Guardrail-Brand-Kit/logo/guardrail-logo-horizontal.svg" alt="Guardrail">
+              <h1>You’ve been invited to be a trusted contact.</h1>
+              <p class="lead">A Guardrail user listed this email as someone they trust. Only continue if you recognise this invitation.</p>
+              <div class="consent-box">
+                <div class="consent-row"><span class="check on"><svg class="ic"><use href="#i-check"/></svg></span><div><div class="ct">When their phone stops checking in</div><div class="cs">No recent report. This does not confirm tampering.</div></div></div>
+                <div class="consent-row"><span class="check on"><svg class="ic"><use href="#i-check"/></svg></span><div><div class="ct">When their phone reports an integrity problem</div><div class="cs">Only device-reported evidence can trigger this.</div></div></div>
+                <div class="consent-row"><span class="check"></span><div><div class="ct">When filtering becomes unavailable</div><div class="cs">Protection is not fully active.</div></div></div>
+                <div class="consent-row"><span class="check"></span><div><div class="ct">When protection is turned off</div><div class="cs">The device reported that filtering is off.</div></div></div>
+                <div class="consent-row"><span class="check"></span><div><div class="ct">When protection is back on</div><div class="cs">A recovery notice after a gap.</div></div></div>
+              </div>
+              <div class="callout" style="font-size:9px;padding:9px"><b>You’ll only get a notice when you both allow it.</b> The account owner also chooses which classes to share.</div>
+              <div class="web-actions"><button class="btn btn-primary" style="height:46px">Accept invitation</button><button class="btn btn-secondary" style="height:46px">Decline invitation</button></div>
+              <div class="web-footer">Guardrail never collects your browsing history.<br>You can withdraw at any time using the unsubscribe link in a Guardrail email.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>INV-01 · Invitation review</h3><p>POST-only consent with the API defaults visible. No token, no owner PII, and no acceptance on page load. The generic inviter copy is a documented gap.</p><div class="fig-tags"><span class="fig-tag">Contact token</span><span class="fig-tag">Two-sided consent</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">04 · Signals &amp; control</div><h2>Activity, permissions, devices</h2></div>
+    <p>Activity is honest about being delivery activity, not an event history. Permissions are explicit and two-sided. Device removal states exactly what it does — and what it cannot do remotely.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="title">Activity</div><div class="spacer"></div><button class="iconbtn" aria-label="How alerts work"><svg class="ic"><use href="#i-info"/></svg></button></div>
+          <div class="content">
+            <div class="callout" style="font-size:9.5px;padding:9px">This shows alert emails Guardrail tried to send. It does not show browsing history or every protection check.</div>
+            <div class="section-label"><h3>Today</h3><a>Latest 100 max</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title">Protection off</div><div class="list-sub">Alex Morgan · attempt 1</div></div><div style="text-align:right"><span class="pill green">Sent</span><div class="time" style="margin-top:4px">2h</div></div></div>
+              <div class="list-row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Protection restored</div><div class="list-sub">Jordan Reyes · attempt 1</div></div><div style="text-align:right"><span class="pill green">Sent</span><div class="time" style="margin-top:4px">3h</div></div></div>
+              <div class="list-row"><span class="mini-ic uv"><svg class="ic"><use href="#i-cloud-off"/></svg></span><div class="grow"><div class="list-title">Phone not reporting</div><div class="list-sub">Sam Kim · attempt 2</div></div><div style="text-align:right"><span class="pill amber">Trying again</span><div class="time" style="margin-top:4px">5h</div></div></div>
+              <div class="list-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-shield-half"/></svg></span><div class="grow"><div class="list-title">Filtering unavailable</div><div class="list-sub">Alex Morgan · attempt 1</div></div><div style="text-align:right"><span class="pill green">Sent</span><div class="time" style="margin-top:4px">1d</div></div></div>
+            </div>
+            <div class="callout mt10" style="font-size:9px">“Sent” means the email service accepted the message. It does not confirm delivery or reading.</div>
+          </div>
+          <div class="bottomnav"><div class="navitem"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem active"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem"><svg class="ic"><use href="#i-settings"/></svg>Settings</div></div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ACT-01 · Alert activity</h3><p>Delivery status is named for what it is. Raw SMTP codes are hidden, names resolve through contacts, invitation rows are excluded as non-alerts, and no event history is fabricated.</p><div class="fig-tags"><span class="fig-tag">Delivery status</span><span class="fig-tag">No event feed</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button><div class="title" style="font-size:14px">How alerts work</div></div>
+          <div class="content">
+            <div class="intro"><p>Alerts are email notices about protection state. They are not a feed of what you browse.</p></div>
+            <div class="list-card mt8" style="padding:0 11px">
+              <div class="alert-row"><span class="mini-ic uv"><svg class="ic"><use href="#i-cloud-off"/></svg></span><div class="grow"><div class="list-title">Phone not reporting</div><div class="list-sub">No recent signed check-in. The cause is unknown.</div></div></div>
+              <div class="alert-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-shield-off"/></svg></span><div class="grow"><div class="list-title">Protection turned off</div><div class="list-sub">The device reported filtering is off.</div></div></div>
+              <div class="alert-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title">Integrity problem</div><div class="list-sub">Only device-reported evidence, never inferred.</div></div></div>
+              <div class="alert-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-shield-half"/></svg></span><div class="grow"><div class="list-title">Filtering unavailable</div><div class="list-sub">Protection is not fully active.</div></div></div>
+              <div class="alert-row"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="grow"><div class="list-title">Protection restored</div><div class="list-sub">The device is reporting protection again.</div></div></div>
+            </div>
+            <div class="section-label"><h3>Two keys are required</h3></div>
+            <div class="card" style="padding:11px;display:flex;align-items:center;gap:7px">
+              <div class="node" style="text-align:center;flex:1"><span class="mini-ic"><svg class="ic"><use href="#i-check"/></svg></span><div class="tiny" style="margin-top:4px">Contact consent</div></div>
+              <span style="font:600 16px Poppins;color:var(--muted)">+</span>
+              <div class="node" style="text-align:center;flex:1"><span class="mini-ic green"><svg class="ic"><use href="#i-check"/></svg></span><div class="tiny" style="margin-top:4px">Your permission</div></div>
+              <span style="font:600 16px Poppins;color:var(--muted)">=</span>
+              <div class="node" style="text-align:center;flex:1"><span class="mini-ic amber"><svg class="ic"><use href="#i-mail"/></svg></span><div class="tiny" style="margin-top:4px">An eligible alert</div></div>
+            </div>
+            <div class="callout mt10" style="font-size:9px">Repeated alerts are grouped. Daily email caps may apply. No domains, URLs, page titles, or app names are included.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ACT-02 · Alert types</h3><p>An explainer that prevents “no alert” from becoming false reassurance. Missing telemetry is described as unknown, not as tampering.</p><div class="fig-tags"><span class="fig-tag">Static</span><span class="fig-tag">Two-sided consent</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Alert preferences</div></div>
+          <div class="content">
+            <div class="card" style="padding:11px;display:flex;gap:10px;align-items:center">
+              <span class="mini-ic"><svg class="ic"><use href="#i-pause"/></svg></span>
+              <div class="grow"><div class="list-title">Pause all alert emails</div><div class="list-sub">Protection continues. Sent email can’t be recalled.</div></div><span class="switch"></span>
+            </div>
+            <div class="section-label"><h3>Alex Morgan</h3><span class="pill green">3 of 5 active</span></div>
+            <div class="card" style="padding:0 11px">
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Phone not reporting</div><div class="list-sub">They allow</div></div><span class="switch on"></span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Integrity problem</div><div class="list-sub">They allow</div></div><span class="switch on"></span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Filtering unavailable</div><div class="list-sub">They allow</div></div><span class="switch on"></span></div>
+              <div class="row" style="padding:7px 0;border-bottom:1px solid var(--divider)"><div class="grow"><div class="list-title" style="font-size:10.5px">Protection off</div><div class="list-sub">They opted out — this won’t send yet</div></div><span class="switch"></span></div>
+              <div class="row" style="padding:7px 0"><div class="grow"><div class="list-title" style="font-size:10.5px">Protection restored</div><div class="list-sub">They allow</div></div><span class="switch"></span></div>
+            </div>
+            <div class="callout mt10" style="font-size:9px">An alert is sent only when the contact consents and you allow that class. Changing your switch never changes their consent.</div>
+            <button class="btn btn-primary mt10" style="height:44px">Save changes</button>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>NOTIF-01 · Alert preferences</h3><p>Owner permission and contact consent are shown separately. “They opted out” is a legitimate choice, not an error or a reason to shame.</p><div class="fig-tags"><span class="fig-tag">GET/PUT preferences</span><span class="fig-tag">Explicit save</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:15px">Devices</div><div class="spacer"></div><button class="btn btn-primary btn-sm"><svg class="ic ic-xs"><use href="#i-plus"/></svg>Add</button></div>
+          <div class="content">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="small">Last reported, not live. Current enforcement is not verified.</span><span class="pill blue">2 of 10 active</span></div>
+            <div class="section-label"><h3>Active</h3><a>Last reported</a></div>
+            <div class="list-card">
+              <div class="list-row"><span class="mini-ic green"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Pixel 9 · This phone</div><div class="list-sub">Protected · checked 2 min ago</div></div><span class="pill green">Active</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+              <div class="list-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Galaxy S24</div><div class="list-sub">Partly protected · checked 1h ago</div></div><span class="pill green">Active</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            </div>
+            <div class="section-label"><h3>Removed</h3><a>1 device</a></div>
+            <div class="card" style="padding:11px;display:flex;align-items:center;gap:9px;opacity:.7"><span class="mini-ic grey"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Pixel 7</div><div class="list-sub">Removed 20 Oct 2026</div></div><span class="pill grey">Revoked</span></div>
+            <div class="callout mt12"><b>Removing a device is not a remote wipe.</b> It stops monitoring and policy delivery, but does not turn off filtering already on that phone.</div>
+          </div>
+          <div class="bottomnav"><div class="navitem"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem active"><svg class="ic"><use href="#i-settings"/></svg>Settings</div></div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>DEV-01 · Devices</h3><p>List state is labelled “Last reported.” Removed devices remain visible but muted. No rename or restore affordance exists.</p><div class="fig-tags"><span class="fig-tag">Devices</span><span class="fig-tag">10 active max</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="title">Settings</div><div class="spacer"></div><button class="iconbtn" aria-label="Info"><svg class="ic"><use href="#i-info"/></svg></button></div>
+          <div class="content">
+            <div class="card" style="padding:11px;display:flex;align-items:center;gap:10px">
+              <span class="avatar" style="width:42px;height:42px">Y</span><div class="grow"><div class="list-title">you@example.test</div><div class="list-sub">Signed in on this phone</div></div><span class="pill green">Active</span>
+            </div>
+            <div class="section-label"><h3>Protection</h3></div>
+            <div class="list-card">
+              <div class="list-row"><span class="mini-ic"><svg class="ic"><use href="#i-devices"/></svg></span><div class="grow"><div class="list-title">Devices</div><div class="list-sub">2 active</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+              <div class="list-row"><span class="mini-ic green"><svg class="ic"><use href="#i-users"/></svg></span><div class="grow"><div class="list-title">Trusted contacts</div><div class="list-sub">2 accepted · 1 pending</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+              <div class="list-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-bell"/></svg></span><div class="grow"><div class="list-title">Alert preferences</div><div class="list-sub">Email only</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            </div>
+            <div class="section-label"><h3>Privacy</h3></div>
+            <div class="list-card"><div class="list-row"><span class="mini-ic"><svg class="ic"><use href="#i-privacy"/></svg></span><div class="grow"><div class="list-title">Privacy &amp; data</div><div class="list-sub">No browsing history. No page content.</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div></div>
+            <div class="section-label"><h3>Account</h3></div>
+            <div class="list-card"><div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-lock"/></svg></span><div class="grow"><div class="list-title">Your account</div><div class="list-sub">Sign-in email and session</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div><div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-logout"/></svg></span><div class="grow"><div class="list-title">Sign out</div><div class="list-sub">Protection is not changed</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div></div>
+            <div class="tiny center" style="margin-top:14px">Guardrail 0.1 · Design review</div>
+          </div>
+          <div class="bottomnav"><div class="navitem"><svg class="ic"><use href="#i-home"/></svg>Home</div><div class="navitem"><svg class="ic"><use href="#i-activity"/></svg>Activity</div><div class="navitem"><svg class="ic"><use href="#i-users"/></svg>Contacts</div><div class="navitem active"><svg class="ic"><use href="#i-settings"/></svg>Settings</div></div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>SET-01 · Settings</h3><p>A real hub, not a dumping ground. Only supported actions appear. Account email is shown from secure local state; no invented profile endpoint.</p><div class="fig-tags"><span class="fig-tag">Account</span><span class="fig-tag">Privacy</span><span class="fig-tag">Sign out</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">05 · Web outcomes</div><h2>Consent completed &amp; withdrawal</h2></div>
+    <p>The token pages are designed for same-origin hosting at <code>API_BASE_URL</code>. No proxy route is committed yet, so that hosting remains a release blocker. They use no third-party assets, never display a token, and never accept or unsubscribe on GET. Their success states explain what did — and did not — change.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure invitation</div>
+          <div class="web-sheet">
+            <div class="web-body">
+              <div class="web-success">
+                <div class="result-icon green" style="width:62px;height:62px"><svg class="ic" style="width:34px;height:34px"><use href="#i-check"/></svg></div>
+                <h1>You’re a trusted contact.</h1>
+                <p>You chose to receive notices when the phone stops checking in or reports an integrity problem. The account owner must also allow each class.</p>
+              </div>
+              <div class="section-label" style="margin-top:12px"><h3>What happens now</h3></div>
+              <div class="list-card" style="padding:0 11px">
+                <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic green"><svg class="ic"><use href="#i-mail"/></svg></span><div class="grow"><div class="list-title">Email notices only</div><div class="list-sub">No account is created for you.</div></div></div>
+                <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic green"><svg class="ic"><use href="#i-eye-off"/></svg></span><div class="grow"><div class="list-title">No browsing history</div><div class="list-sub">You see only the alert class.</div></div></div>
+                <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic"><svg class="ic"><use href="#i-shield"/></svg></span><div class="grow"><div class="list-title">No control over the phone</div><div class="list-sub">You can only choose consent and withdraw.</div></div></div>
+              </div>
+              <div class="callout mt12" style="font-size:9px"><b>Withdraw any time.</b> Use the unsubscribe link in a Guardrail email. Withdrawal revokes this relationship; to restore it, the owner must remove the contact and send a new invitation.</div>
+              <div class="web-actions"><button class="btn btn-secondary" style="height:44px">Close this page</button></div>
+              <div class="web-footer">Invitation accepted · This page is safe to close.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>INV-02 · Invitation accepted</h3><p>Summarises only chosen classes, makes clear there is no contact account, and gives a withdrawal path without implying a settings portal.</p><div class="fig-tags"><span class="fig-tag">POST-only</span><span class="fig-tag">No account created</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure unsubscribe</div>
+          <div class="web-sheet">
+            <div class="web-body">
+              <img class="web-logo" src="../../Guardrail-Brand-Kit/logo/guardrail-logo-horizontal.svg" alt="Guardrail">
+              <h1>Stop receiving Guardrail alerts?</h1>
+              <p class="lead">This withdraws your consent and revokes this trusted-contact relationship. It stops future alert emails and deletes alerts still queued. The account owner will see that access ended.</p>
+              <div class="card mt14" style="padding:12px;background:#FFF8F8;border-color:#F4CDCF">
+                <div class="row"><span class="mini-ic" style="background:var(--err-t);color:var(--err-d)"><svg class="ic"><use href="#i-alert"/></svg></span><div class="grow"><div class="list-title" style="font-size:11px">This can’t be undone</div><div class="list-sub">To receive notices again, the owner must remove this contact and send a new invitation. This link cannot be restored.</div></div></div>
+              </div>
+              <div class="list-card mt12" style="padding:0 11px">
+                <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic grey"><svg class="ic"><use href="#i-mail"/></svg></span><div class="grow"><div class="list-title">No more alert emails</div><div class="list-sub">For this trusted-contact relationship.</div></div></div>
+                <div class="list-row" style="padding-left:0;padding-right:0"><span class="mini-ic grey"><svg class="ic"><use href="#i-users"/></svg></span><div class="grow"><div class="list-title">Contact status ends</div><div class="list-sub">The owner will see that access ended.</div></div></div>
+              </div>
+              <div class="web-actions"><button class="btn btn-danger" style="height:46px">Unsubscribe</button><button class="btn btn-secondary" style="height:46px">Keep receiving alerts</button></div>
+              <div class="web-footer">No account is needed to unsubscribe.<br>Guardrail never collects browsing history.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>UNS-01 · Unsubscribe review</h3><p>A deliberate confirmation, not a GET action. Invalid, expired, and used links later share one generic result with no contact data.</p><div class="fig-tags"><span class="fig-tag">Unsubscribe token</span><span class="fig-tag">POST-only</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure unsubscribe</div>
+          <div class="web-sheet">
+            <div class="web-body">
+              <div class="web-success">
+                <div class="result-icon grey" style="width:62px;height:62px"><svg class="ic" style="width:34px;height:34px"><use href="#i-check"/></svg></div>
+                <h1>You’ve been unsubscribed.</h1>
+                <p>Guardrail will not send further alert emails to this address for this trusted-contact relationship. Alerts still queued were deleted.</p>
+              </div>
+              <div class="callout mt16"><b>The account owner will see that access ended.</b> Your contact details remain until they remove them. To receive alerts again, they must remove this contact and send a new invitation. There is no contact account to sign in to.</div>
+              <div class="web-actions"><button class="btn btn-secondary" style="height:46px">Close this page</button></div>
+              <div class="web-footer">Withdrawal complete · This page is safe to close.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>UNS-02 · Unsubscribed</h3><p>The confirmation does not offer unsupported preferences or promise deletion of security records. It simply states what ended.</p><div class="fig-tags"><span class="fig-tag">204 result</span><span class="fig-tag">No account</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">06 · Supporting surfaces</div><h2>Every remaining screen</h2></div>
+    <p>Secondary and modal surfaces use the same rules: evidence before reassurance, neutral off states, two-sided consent, and no unsupported action.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px">
+            <div class="result-icon grey" style="margin:0 auto"><svg class="ic"><use href="#i-lock"/></svg></div>
+            <h1 style="font:700 26px/1.18 Poppins;color:var(--midnight);margin-top:15px">Please sign in again.</h1>
+            <p class="body" style="margin-top:8px">Your session expired, or it was replaced to keep your account secure.</p>
+            <div class="callout" style="text-align:left;margin-top:14px">For your security, Guardrail signed this device out. Nothing has changed on your protection devices.</div>
+            <button class="btn btn-primary mt16">Sign in again</button>
+            <div class="tiny mt10">Back to welcome</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>AUTH-04 · Session interrupted</h3><p>No scary “account compromised” claim. Reuse is handled as a security reset; disabled-account variant offers no retry.</p><div class="fig-tags"><span class="fig-tag">401 reuse</span><span class="fig-tag">Local clear</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button></div>
+          <div class="content">
+            <div class="step"><span class="caption">Step 2 of 4</span><span class="progress"><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+            <div class="intro"><h1>Name this phone.</h1><p>This is how the device appears in Devices. You can remove it later.</p></div>
+            <div class="field mt14"><label class="label">Device name</label><div class="input focus">Pixel 9</div><div class="helper">Up to 100 characters.</div></div>
+            <div class="card mt14" style="padding:0 12px">
+              <div class="kv"><span class="k">Platform</span><span class="v">Android</span></div>
+              <div class="kv"><span class="k">OS version</span><span class="v">Android 15</span></div>
+              <div class="kv"><span class="k">App version</span><span class="v">0.1.0</span></div>
+              <div class="kv"><span class="k">Enrollment</span><span class="v">Consumer</span></div>
+            </div>
+            <div class="callout mt12">The device key is created on this phone and protected by Android Keystore. Guardrail registers the device without displaying key material.</div>
+            <button class="btn btn-primary mt14">Continue</button>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-02 · Name this device</h3><p>Metadata is shown for confirmation, not diagnostics. No key material or key identifier is rendered.</p><div class="fig-tags"><span class="fig-tag">Device name</span><span class="fig-tag">No API yet</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button><div class="title" style="font-size:14px">One more thing</div></div>
+          <div class="content">
+            <div style="display:flex;justify-content:center;margin:18px 0 8px"><div style="width:92px;height:92px;border-radius:28px;background:linear-gradient(135deg,var(--blue50),var(--uvt));display:grid;place-items:center;color:var(--blue700)"><svg class="ic" style="width:46px;height:46px"><use href="#i-users"/></svg></div></div>
+            <div class="intro center"><h1 style="font-size:24px">Protection is stronger with someone in the loop.</h1><p style="margin-top:8px">A trusted contact can get an email when protection needs attention. They never see browsing history or control the phone.</p></div>
+            <div class="callout mt14" style="text-align:left"><b>You both choose.</b> They decide what they consent to. You decide what you are willing to share. An alert needs both.</div>
+            <div class="stack mt16"><button class="btn btn-primary">Invite a trusted contact</button><button class="btn btn-ghost" style="height:36px">Not now</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>ONB-06 · Invite someone you trust</h3><p>Optional accountability, never a condition of protection. Skipping has no penalty and no nag.</p><div class="fig-tags"><span class="fig-tag">Optional</span><span class="fig-tag">Two-sided</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><div class="brand-mini"><img src="../../Guardrail-Brand-Kit/logo/guardrail-icon.svg" alt="">Guardrail</div></div>
+          <div class="content" style="position:relative">
+            <div style="opacity:.26;pointer-events:none"><div class="hero protected"><div class="hero-title">Protected</div><div class="hero-copy">Local filtering components were verified.</div></div><div class="list-card mt12"><div class="list-row"><div class="grow"><div class="list-title">Known adult domains</div></div></div></div></div>
+            <div style="position:absolute;inset:0;background:rgba(7,30,74,.48);border-radius:0"></div>
+            <div style="position:absolute;left:0;right:0;bottom:0;height:49%;background:#fff;border-radius:24px 24px 0 0;padding:7px 16px 18px;box-shadow:var(--shadow-lg)">
+              <div class="sheet-head"></div><div class="sheet-title">Choose a device</div><div class="sheet-sub">Home shows only the selected device.</div>
+              <div class="list-card">
+                <div class="list-row"><span class="mini-ic green"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Pixel 9 · This phone</div><div class="list-sub">Protected · checked 2 min ago</div></div><svg class="ic ic-sm" style="color:var(--blue600)"><use href="#i-check"/></svg></div>
+                <div class="list-row"><span class="mini-ic amber"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Galaxy S24</div><div class="list-sub">Partly protected · 1h ago</div></div></div>
+              </div>
+              <button class="btn btn-ghost mt8" style="height:34px;font-size:10px">Manage devices</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>HOME-03 · Device selector</h3><p>List values are “last reported”; selecting a device triggers the live status read. The sheet never implies one account-wide state.</p><div class="fig-tags"><span class="fig-tag">Devices</span><span class="fig-tag">Selected status</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Contact</div></div>
+          <div class="content" style="position:relative">
+            <div style="opacity:.22;pointer-events:none"><div class="row"><span class="avatar green" style="width:48px;height:48px">AM</span><div><div class="h2">Alex Morgan</div><div class="small">alex@example.test</div></div></div><div class="card mt14" style="padding:12px"><div class="h3">What you both allow</div><div class="body mt6">Phone not reporting · On</div><div class="body">Integrity problem · On</div></div></div>
+            <div style="position:absolute;inset:0;background:rgba(7,30,74,.5)"></div>
+            <div style="position:absolute;left:10px;right:10px;bottom:12px;background:#fff;border-radius:24px;padding:18px;box-shadow:var(--shadow-lg)">
+              <div class="h2" style="font-size:19px">Stop alerts for Alex?</div>
+              <p class="body mt6" style="font-size:10.5px">They will stop receiving new alert emails and their link will stop working. Their history stays visible.</p>
+              <div class="callout mt10" style="font-size:9px">This can’t be undone. To restore access, remove them and invite them again.</div>
+              <div class="stack mt14" style="gap:7px"><button class="btn btn-danger" style="height:44px">Suspend contact</button><button class="btn btn-secondary" style="height:44px">Cancel</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>CONT-04 · Suspend contact</h3><p>Suspension is distinct from deletion, and both are explicit about permanence. No optimistic PII removal.</p><div class="fig-tags"><span class="fig-tag">Revoke</span><span class="fig-tag">No undo</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Alert preferences</div></div>
+          <div class="content" style="position:relative">
+            <div style="opacity:.22;pointer-events:none"><div class="card" style="padding:12px"><div class="row"><span class="mini-ic"><svg class="ic"><use href="#i-pause"/></svg></span><div><div class="list-title">Pause all alert emails</div><div class="list-sub">Protection continues.</div></div><span class="switch on"></span></div></div><div class="card mt12" style="padding:12px"><div class="h3">Alex Morgan</div><div class="body mt8">Phone not reporting · On</div><div class="body">Integrity problem · On</div></div></div>
+            <div style="position:absolute;inset:0;background:rgba(7,30,74,.5)"></div>
+            <div style="position:absolute;left:10px;right:10px;bottom:12px;background:#fff;border-radius:24px;padding:18px;box-shadow:var(--shadow-lg)">
+              <div class="h2" style="font-size:19px">Pause alert emails?</div>
+              <div class="body mt8" style="font-size:10.5px">No new alert emails will be handed to the email service.</div>
+              <div class="body" style="font-size:10.5px">Protection keeps running on your devices.</div>
+              <div class="body" style="font-size:10.5px">Messages already sent can’t be recalled.</div>
+              <div class="stack mt14" style="gap:7px"><button class="btn btn-danger" style="height:44px">Pause alerts</button><button class="btn btn-secondary" style="height:44px">Cancel</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>NOTIF-02 · Pause confirmation</h3><p>A consequential toggle gets a confirmation. The dialog separates “no future sends” from “protection still running.”</p><div class="fig-tags"><span class="fig-tag">PUT paused</span><span class="fig-tag">Explicit</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Device</div></div>
+          <div class="content">
+            <div class="row" style="padding:4px 0 10px"><span class="mini-ic green" style="width:46px;height:46px;border-radius:15px"><svg class="ic" style="width:24px;height:24px"><use href="#i-phone"/></svg></span><div class="grow"><div class="h2" style="font-size:19px">Pixel 9</div><div class="small">Android · This phone</div></div><span class="pill green">Active</span></div>
+            <div class="state-card green"><div class="state-label green"><svg class="ic"><use href="#i-shield-check"/></svg>Protected</div><p>Local filtering components were verified at the last check.</p></div>
+            <div class="evidence" style="margin-top:10px">
+              <div class="ev"><div class="k">Enrolled</div><div class="v">8 Nov 2026</div></div><div class="ev"><div class="k">Last check</div><div class="v">2 min ago</div></div>
+              <div class="ev"><div class="k">Last applied policy</div><div class="v">v7</div></div><div class="ev"><div class="k">App version</div><div class="v">0.1.0</div></div>
+            </div>
+            <div class="callout mt10"><b>Removing this device</b> stops reports, policy, and alert delivery. It does not remotely turn off filtering, and it sends no contact alert.</div>
+            <div class="stack mt12"><button class="btn btn-secondary">Manage this device</button><button class="btn btn-ghost" style="height:34px;color:var(--err-d)">Remove device</button></div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>DEV-02 · Device detail</h3><p>No key material or key identifier is surfaced. Removal language separates server revocation from local enforcement.</p><div class="fig-tags"><span class="fig-tag">Device</span><span class="fig-tag">Status</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">07 · Supporting surfaces, continued</div><h2>Settings, final actions &amp; failures</h2></div>
+    <p>Failure and account surfaces use the same restraint. Invalid token links never reveal why, and unsupported account changes are not dressed up as future features.</p>
+  </div>
+
+  <section class="grid">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:15px">Add a device</div></div>
+          <div class="content">
+            <div class="intro"><h1 style="font-size:24px">Protect another phone.</h1><p>Setup happens on that device. There is no pairing code or remote enrollment.</p></div>
+            <div class="list-card mt14" style="padding:0 12px">
+              <div class="steprow"><span class="num">1</span><div class="grow"><div class="step-title">Install Guardrail</div><div class="step-sub">On the other phone, open the app.</div></div></div>
+              <div class="steprow"><span class="num">2</span><div class="grow"><div class="step-title">Sign in to this account</div><div class="step-sub">Use the same email and password.</div></div></div>
+              <div class="steprow"><span class="num">3</span><div class="grow"><div class="step-title">Set up this phone</div><div class="step-sub">Follow the protection and consent steps there.</div></div></div>
+            </div>
+            <div class="callout mt12"><b>2 of 10 active devices.</b> Adding a new phone does not move protection from an old one. Remove a device first if needed.</div>
+            <div class="card mt12" style="padding:12px;display:flex;align-items:center;gap:9px"><span class="mini-ic"><svg class="ic"><use href="#i-info"/></svg></span><div class="grow"><div class="list-title">No remote setup</div><div class="list-sub">The new phone must give its own VPN consent.</div></div></div>
+            <button class="btn btn-primary mt14">Got it</button>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>DEV-03 · Add a device</h3><p>No QR, pairing, or magic link is invented. Setup stays on the second device, and the active-device cap is visible.</p><div class="fig-tags"><span class="fig-tag">Static</span><span class="fig-tag">10 active max</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Device</div></div>
+          <div class="content" style="position:relative">
+            <div style="opacity:.2;pointer-events:none"><div class="row"><span class="mini-ic amber" style="width:46px;height:46px"><svg class="ic"><use href="#i-phone"/></svg></span><div><div class="h2">Galaxy S24</div><div class="small">Android · Active</div></div></div><div class="state-card amber mt12"><div class="state-label amber"><svg class="ic"><use href="#i-shield-half"/></svg>Partly protected</div><p>Some protection is active.</p></div><div class="card mt12" style="padding:12px"><div class="h3">Removal</div><div class="body mt6">Stops reports and policy delivery.</div></div></div>
+            <div style="position:absolute;inset:0;background:rgba(7,30,74,.5)"></div>
+            <div style="position:absolute;left:10px;right:10px;bottom:12px;background:#fff;border-radius:24px;padding:18px;box-shadow:var(--shadow-lg)">
+              <div class="h2" style="font-size:19px">Remove Galaxy S24?</div>
+              <div class="body mt7" style="font-size:10px">Guardrail stops accepting reports from this device. Its policy and alert delivery stop.</div>
+              <div class="body" style="font-size:10px">This does not remotely turn off filtering on the phone. No alert is sent to trusted contacts.</div>
+              <div class="callout mt9" style="font-size:9px">You’ll stay signed in on this account. This can’t be undone in this release.</div>
+              <div class="stack mt12" style="gap:7px"><button class="btn btn-danger" style="height:44px">Remove device</button><button class="btn btn-secondary" style="height:44px">Cancel</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>DEV-04 · Remove device</h3><p>The confirmation states the server effect and the limits of remote control. No “this will uninstall Guardrail” promise.</p><div class="fig-tags"><span class="fig-tag">DELETE device</span><span class="fig-tag">No remote disable</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Privacy &amp; data</div></div>
+          <div class="content">
+            <div class="intro"><h1 style="font-size:23px">Privacy, in plain words.</h1><p>Guardrail is built to protect without collecting a history of where you go.</p></div>
+            <div class="card mt12" style="padding:12px">
+              <div class="h3">What Guardrail receives</div>
+              <div class="body mt5" style="font-size:10px">Device state, check-in time, policy version, protection event class and evidence codes, account email, contact details, and alert delivery status.</div>
+            </div>
+            <div class="card mt8" style="padding:12px;background:var(--success-t);border-color:#CBEBD8">
+              <div class="h3" style="color:var(--success-d)">What it never collects</div>
+              <div class="body mt5" style="font-size:10px;color:#24633D">Browsing history, domains, URLs, page titles, search terms, screenshots, keystrokes, messages, precise location, or app content.</div>
+            </div>
+            <div class="card mt8" style="padding:12px"><div class="h3">Who sees what</div><div class="body mt5" style="font-size:10px">You see your account and devices. A trusted contact receives only the alert classes you both allow — never browsing data.</div></div>
+            <div class="row mt10" style="justify-content:space-between"><span class="small">Pause alerts</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            <div class="row" style="justify-content:space-between;margin-top:4px"><span class="small">Manage devices</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            <div class="row" style="justify-content:space-between;margin-top:4px"><span class="small">Manage trusted contacts</span><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div>
+            <div class="tiny mt10">Filtering covers supported DNS destinations only — not page content, images, or video inside apps. Full privacy policy and retention details require legal approval.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>SET-02 · Privacy &amp; data</h3><p>Plain-language transparency, with legal-review and retention gaps called out rather than filled with invented promises.</p><div class="fig-tags"><span class="fig-tag">Static</span><span class="fig-tag">Pre-auth available</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Your account</div></div>
+          <div class="content">
+            <div class="card" style="padding:14px;display:flex;align-items:center;gap:11px"><span class="avatar" style="width:46px;height:46px;font-size:14px">Y</span><div class="grow"><div class="list-title">you@example.test</div><div class="list-sub">Email used to sign in</div></div></div>
+            <div class="section-label"><h3>Session</h3></div>
+            <div class="list-card"><div class="list-row"><span class="mini-ic"><svg class="ic"><use href="#i-phone"/></svg></span><div class="grow"><div class="list-title">Signed in on this phone</div><div class="list-sub">No other session list is available.</div></div><span class="pill green">Active</span></div></div>
+            <div class="section-label"><h3>Account</h3></div>
+            <div class="list-card"><div class="list-row"><span class="mini-ic grey"><svg class="ic"><use href="#i-logout"/></svg></span><div class="grow"><div class="list-title">Sign out</div><div class="list-sub">Protection is not changed.</div></div><span class="chev"><svg class="ic"><use href="#i-chevron-right"/></svg></span></div></div>
+            <div class="callout mt12" style="font-size:9px">Changing your password or deleting your account isn’t available in this release. These require product and API decisions.</div>
+            <div class="tiny mt12">Account identity is shown from the last successful sign-in on this device.</div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>SET-03 · Your account</h3><p>No fake profile editor. The locally known email is labelled; unsupported account changes are explicit rather than hidden behind a broken button.</p><div class="fig-tags"><span class="fig-tag">Local identity</span><span class="fig-tag">Logout only</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="sb-right"><span class="sb-signal"><i></i><i></i><i></i><i></i></span><span class="sb-battery"></span></span></div>
+          <div class="appbar"><button class="iconbtn" aria-label="Back"><svg class="ic"><use href="#i-chevron-left"/></svg></button><div class="title" style="font-size:14px">Your account</div></div>
+          <div class="content" style="position:relative">
+            <div style="opacity:.2;pointer-events:none"><div class="card" style="padding:14px"><div class="list-title">you@example.test</div><div class="list-sub">Email used to sign in</div></div><div class="list-card mt12"><div class="list-row"><div class="grow"><div class="list-title">Signed in on this phone</div></div></div><div class="list-row"><div class="grow"><div class="list-title">Sign out</div></div></div></div></div>
+            <div style="position:absolute;inset:0;background:rgba(7,30,74,.5)"></div>
+            <div style="position:absolute;left:10px;right:10px;bottom:12px;background:#fff;border-radius:24px;padding:18px;box-shadow:var(--shadow-lg)">
+              <div class="h2" style="font-size:19px">Sign out of Guardrail?</div>
+              <p class="body mt7" style="font-size:10.5px">You’ll need your email and password to sign in again. Protection on this phone is not changed by signing out.</p>
+              <div class="stack mt14" style="gap:7px"><button class="btn btn-danger" style="height:44px">Sign out</button><button class="btn btn-secondary" style="height:44px">Cancel</button></div>
+              <div class="tiny center mt8">If Guardrail can’t be reached, you’ll still be signed out on this phone.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>SET-04 · Sign out</h3><p>Local sign-out succeeds even when the server is unreachable. The warning is honest about the session that may remain server-side.</p><div class="fig-tags"><span class="fig-tag">Logout</span><span class="fig-tag">Secure clear</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure invitation</div>
+          <div class="web-sheet">
+            <div class="web-body" style="display:flex;flex-direction:column">
+              <img class="web-logo" src="../../Guardrail-Brand-Kit/logo/guardrail-logo-horizontal.svg" alt="Guardrail">
+              <div style="text-align:center;margin-top:16px"><div class="result-icon grey" style="margin:0 auto"><svg class="ic"><use href="#i-help"/></svg></div></div>
+              <h1 style="text-align:center;margin-top:15px">This invitation link isn’t available.</h1>
+              <p class="lead center" style="margin-top:7px">It may have expired, already been used, or been cancelled. For your privacy, we can’t say which.</p>
+              <div class="callout mt14" style="text-align:left"><b>What to do:</b> ask the person who invited you to remove the old invitation and send a new one. Guardrail can’t resend it from this page.</div>
+              <div class="web-actions" style="margin-top:auto"><button class="btn btn-secondary" style="height:46px">Close this page</button></div>
+              <div class="web-footer">No account information is shown on invalid links.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>INV-03 · Invitation problem</h3><p>Expired, used, unknown, and revoked are intentionally indistinguishable. Network failure is a different, retryable state.</p><div class="fig-tags"><span class="fig-tag">400 generic</span><span class="fig-tag">No enumeration</span></div></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="webchrome"><svg class="ic"><use href="#i-lock"/></svg>Secure unsubscribe</div>
+          <div class="web-sheet">
+            <div class="web-body" style="display:flex;flex-direction:column">
+              <img class="web-logo" src="../../Guardrail-Brand-Kit/logo/guardrail-logo-horizontal.svg" alt="Guardrail">
+              <div style="text-align:center;margin-top:16px"><div class="result-icon grey" style="margin:0 auto"><svg class="ic"><use href="#i-help"/></svg></div></div>
+              <h1 style="text-align:center;margin-top:15px">This unsubscribe link isn’t available.</h1>
+              <p class="lead center" style="margin-top:7px">It may have expired, already been used, or been cancelled. For your privacy, we can’t say which.</p>
+              <div class="callout mt14" style="text-align:left"><b>If you keep receiving emails,</b> contact the person who invited you. No support address is invented here because none is confirmed.</div>
+              <div class="web-actions" style="margin-top:auto"><button class="btn btn-secondary" style="height:46px">Close this page</button></div>
+              <div class="web-footer">No contact or account information is shown.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="fig-caption"><h3>UNS-03 · Unsubscribe problem</h3><p>The same non-enumerating rule as invitations. Retry is offered only for a network error, when validity is unknown.</p><div class="fig-tags"><span class="fig-tag">400 generic</span><span class="fig-tag">No PII</span></div></figcaption>
+    </figure>
+  </section>
+
+  <div class="section-head">
+    <div><div class="section-kicker">08 · Review notes</div><h2>What this design deliberately refuses to do</h2></div>
+    <p>The board is a design artefact, not a production interface. The complete state and API detail, including the M7 corrections, lives in the companion documents and <code>FINAL-REVIEW.md</code>.</p>
+  </div>
+
+  <section class="summary-strip" style="margin-bottom:0">
+    <article class="summary-card">
+      <h2>Not shown because it does not exist</h2>
+      <div class="principle-list" style="grid-template-columns:1fr">
+        <div class="principle"><span class="tick" style="background:var(--off-t);color:var(--off-d)"><svg class="ic ic-xs"><use href="#i-x"/></svg></span><span><b>Event timeline.</b> No event read endpoint. Activity is delivery status only.</span></div>
+        <div class="principle"><span class="tick" style="background:var(--off-t);color:var(--off-d)"><svg class="ic ic-xs"><use href="#i-x"/></svg></span><span><b>Inviter identity.</b> The link carries no inviter data; the page cannot verify it.</span></div>
+        <div class="principle"><span class="tick" style="background:var(--off-t);color:var(--off-d)"><svg class="ic ic-xs"><use href="#i-x"/></svg></span><span><b>Resend, push, password reset, account deletion.</b> No endpoints; no fake controls.</span></div>
+        <div class="principle"><span class="tick" style="background:var(--off-t);color:var(--off-d)"><svg class="ic ic-xs"><use href="#i-x"/></svg></span><span><b>Remote disable promise.</b> Removing a device does not turn off local filtering.</span></div>
+      </div>
+    </article>
+    <article class="summary-card">
+      <h2>Before implementation</h2>
+      <p>Approve the five-state language, four-tab navigation, and alert-activity scope. Resolve the token-page proxy route (Q-02) and inviter context. Complete legal copy, 320 dp / 200% / TalkBack / keyboard / hardware validation. None of that testing has been performed.</p>
+      <div class="fig-tags" style="margin-top:14px"><span class="fig-tag">01-experience-spec</span><span class="fig-tag">02-design-system</span><span class="fig-tag">03-api-screen-map</span><span class="fig-tag">04-accessibility-responsive</span><span class="fig-tag">05-open-questions</span></div>
+      <p style="margin-top:14px;font-size:11px;color:var(--muted)">Design review only. No production code, API change, migration, or deployment was created.</p>
+    </article>
+  </section>
+
+</main>
+</body>
+</html>

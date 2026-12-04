@@ -1,0 +1,268 @@
+{
+ "palette": {
+  "primary": {
+   "name": "Guardrail Blue",
+   "scale": {
+    "50": "#EBF4FF",
+    "100": "#D6E8FF",
+    "200": "#ADD1FF",
+    "300": "#75B1FF",
+    "400": "#3A93FF",
+    "500": "#0080FB",
+    "600": "#0066D6",
+    "700": "#0050AD",
+    "800": "#003A80",
+    "900": "#002552"
+   }
+  },
+  "secondary": {
+   "name": "Midnight Navy",
+   "scale": {
+    "50": "#EEF1F9",
+    "100": "#D5DCEE",
+    "200": "#A9B6DA",
+    "300": "#7285BD",
+    "400": "#3F5496",
+    "500": "#1D3377",
+    "600": "#0A1F5C",
+    "700": "#081A4C",
+    "800": "#071636",
+    "900": "#050F26"
+   }
+  },
+  "accent_cyan": {
+   "name": "Signal Cyan",
+   "scale": {
+    "100": "#CCFDFF",
+    "300": "#66F7FD",
+    "500": "#00F2FC",
+    "700": "#00A9BD"
+   }
+  },
+  "accent_violet": {
+   "name": "Ultraviolet",
+   "scale": {
+    "100": "#E7E0FF",
+    "300": "#A58DFC",
+    "500": "#4915F8",
+    "700": "#3410B8"
+   }
+  },
+  "road": {
+   "name": "Road Blue",
+   "scale": {
+    "500": "#003298",
+    "700": "#051B45"
+   }
+  },
+  "neutral": {
+   "name": "Ice & Slate",
+   "scale": {
+    "0": "#FFFFFF",
+    "50": "#F4F8FF",
+    "100": "#E8EFFB",
+    "200": "#D3E5FB",
+    "300": "#B7C5DE",
+    "400": "#8A9BBB",
+    "500": "#5E7094",
+    "600": "#3F5073",
+    "700": "#26355A",
+    "800": "#141F3D",
+    "900": "#0B1430"
+   }
+  },
+  "success": {
+   "name": "Success",
+   "scale": {
+    "50": "#E6F6EC",
+    "500": "#12A150",
+    "700": "#0B7A3B"
+   }
+  },
+  "warning": {
+   "name": "Warning",
+   "scale": {
+    "50": "#FFF4DB",
+    "500": "#F5A300",
+    "700": "#8A5A00"
+   }
+  },
+  "error": {
+   "name": "Error",
+   "scale": {
+    "50": "#FDECEC",
+    "500": "#E5484D",
+    "700": "#B42328"
+   }
+  }
+ },
+ "gradients": {
+  "brand": "linear-gradient(135deg,#00F2FC 0%,#0080FB 45%,#4915F8 100%)",
+  "road": "linear-gradient(160deg,#003298,#051B45)",
+  "midnight": "linear-gradient(180deg,#0A1F5C,#050F26)"
+ },
+ "contrast": [
+  {
+   "fg": "#FFFFFF",
+   "bg": "#0A1F5C",
+   "name": "White on Midnight",
+   "ratio": 15.4,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#0066D6",
+   "name": "White on Blue 600",
+   "ratio": 5.42,
+   "aa": true,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#0080FB",
+   "name": "White on Brand Blue 500",
+   "ratio": 3.83,
+   "aa": false,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#0A1F5C",
+   "bg": "#FFFFFF",
+   "name": "Midnight on White",
+   "ratio": 15.4,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#0A1F5C",
+   "bg": "#F4F8FF",
+   "name": "Midnight on Ice",
+   "ratio": 14.46,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#0066D6",
+   "bg": "#FFFFFF",
+   "name": "Blue 600 on White",
+   "ratio": 5.42,
+   "aa": true,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#0080FB",
+   "bg": "#FFFFFF",
+   "name": "Blue 500 on White",
+   "ratio": 3.83,
+   "aa": false,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#0A1F5C",
+   "bg": "#00F2FC",
+   "name": "Midnight on Cyan",
+   "ratio": 11.08,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#4915F8",
+   "name": "White on Ultraviolet",
+   "ratio": 7.65,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#3F5073",
+   "bg": "#FFFFFF",
+   "name": "Slate 600 on White",
+   "ratio": 8.06,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#5E7094",
+   "bg": "#FFFFFF",
+   "name": "Slate 500 on White",
+   "ratio": 4.97,
+   "aa": true,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#12A150",
+   "name": "White on Success",
+   "ratio": 3.37,
+   "aa": false,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#0B7A3B",
+   "name": "White on Success 700",
+   "ratio": 5.44,
+   "aa": true,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#0B1430",
+   "bg": "#F5A300",
+   "name": "Ink on Warning",
+   "ratio": 8.75,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#E5484D",
+   "name": "White on Error",
+   "ratio": 3.91,
+   "aa": false,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#B42328",
+   "name": "White on Error 700",
+   "ratio": 6.54,
+   "aa": true,
+   "aa_large": true,
+   "aaa": false
+  },
+  {
+   "fg": "#FFFFFF",
+   "bg": "#071E4A",
+   "name": "White on Dark BG",
+   "ratio": 16.23,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  },
+  {
+   "fg": "#00F2FC",
+   "bg": "#071E4A",
+   "name": "Cyan on Dark BG",
+   "ratio": 11.68,
+   "aa": true,
+   "aa_large": true,
+   "aaa": true
+  }
+ ]
+}

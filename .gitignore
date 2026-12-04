@@ -1,0 +1,112 @@
+# ---------------------------------------------------------------------------
+# Guardrail — repository ignore rules
+# Phase 0 (documentation and repository foundation only)
+#
+# Principle: anything that can carry a credential, a build artefact, or a
+# machine-specific path is ignored by default. If a file is needed for a
+# reproducible build, commit it deliberately.
+# ---------------------------------------------------------------------------
+
+# --- Secrets and environment ----------------------------------------------
+# Real environment files are never committed. Only the template is.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+secrets/
+*.secret
+*.secrets
+
+# Credential and key material (see docs/security.md)
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+AuthKey_*.p8
+*.mobileprovision
+
+# --- macOS / editors -------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.idea/
+.vscode/
+*.swp
+*~
+.tmp/
+
+# --- Python (backend/, filtering/scripts/) ---------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.python-version
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Node (tooling only) ---------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# --- Android ---------------------------------------------------------------
+android/.gradle/
+android/build/
+android/**/build/
+android/local.properties
+android/.cxx/
+android/captures/
+*.iml
+android/app/release/
+android/app/debug/
+
+# --- iOS -------------------------------------------------------------------
+ios/Pods/
+ios/build/
+ios/DerivedData/
+ios/**/DerivedData/
+ios/**/xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+ios/**/*.hmap
+
+# --- Infrastructure / runtime ---------------------------------------------
+infrastructure/**/data/
+infrastructure/**/certs/
+*.log
+logs/
+tmp/
+docker-compose.override.yml
+
+# --- Local scratch ---------------------------------------------------------
+scratch/
+*.local.md
+
+# Local Android emulator images and build artefacts (machine-specific, regenerated)
+docs/frontend-implementation/.m*-avd/
+docs/frontend-implementation/.m*-build/
+.freebuff/
+.m0-avd/
+*.log

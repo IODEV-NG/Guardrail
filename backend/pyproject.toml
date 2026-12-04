@@ -1,0 +1,58 @@
+[project]
+name = "guardrail-backend"
+version = "0.1.0"
+description = "Guardrail backend: identity, devices, policy, telemetry, accountability"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    # The asyncio extra supplies greenlet, required by AsyncSession (M3).
+    "sqlalchemy[asyncio]>=2.0.36",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
+    "arq>=0.26",
+    "redis>=5.2",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.10",
+    "cryptography>=43",
+    "structlog>=24.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.28",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+# Application, not a distributable library: run from this directory.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+# Alembic revisions are machine-generated: they are reviewed for correctness, not
+# reformatted to satisfy hand-written code style.
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+files = ["app"]

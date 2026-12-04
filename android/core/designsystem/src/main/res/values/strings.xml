@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_protected_label">Protected</string>
+    <string name="state_protected_definition">Local filtering components were verified at the last check. This covers supported DNS destinations, not every app, network, file, or in-app image.</string>
+    <string name="state_degraded_label">Partly protected</string>
+    <string name="state_degraded_definition">Some protection is active, but not every check passed.</string>
+    <string name="state_unverified_label">Checking protection</string>
+    <string name="state_unverified_definition">Guardrail hasn’t confirmed the filtering components yet.</string>
+    <string name="state_disabled_label">Protection off</string>
+    <string name="state_disabled_definition">Filtering is currently off on this phone.</string>
+    <string name="state_offline_label">Not reporting</string>
+    <string name="state_offline_definition">No recent check-in. The phone may be off or offline; this does not confirm protection was removed.</string>
+    <string name="state_cached_note">This is the last received status, not a live check.</string>
+    <string name="state_health_stale_note">The last successful DNS health check is older than %1$d minutes. It is not a current check.</string>
+    <string name="state_health_invalid_note">The last health timestamp is invalid for this session, so it is not a current check.</string>
+    <string name="state_demo_note">Sample data</string>
+    <string name="state_guide_title">What the states mean</string>
+    <string name="state_guide_offline_note">No recent check-in is not proof that protection was removed.</string>
+    <string name="last_check_unknown">No check-in yet</string>
+    <string name="last_check_prefix">Last check %1$s</string>
+    <string name="exact_time">%1$s UTC</string>
+    <string name="configured">Configured</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="policy_last_applied">Last applied policy</string>
+    <string name="policy_current_not_verified">Current enforcement not verified.</string>
+</resources>

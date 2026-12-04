@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.guardrail.android.GuardrailAppTest" tests="4" failures="0" errors="0" skipped="0" time="109.96" timestamp="2026-11-16T11:14:13" hostname="localhost">
+  <properties>
+    <property name="device" value="m01-api35(AVD) - 15" />
+    <property name="flavor" value="development" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="allFiveStatesRenderWithApprovedVocabulary" classname="com.guardrail.android.GuardrailAppTest" time="32.584" />
+  <testcase name="homeRemainsUsableAt320DpAnd200PercentText" classname="com.guardrail.android.GuardrailAppTest" time="18.889" />
+  <testcase name="welcomeSignInNavigatesToSignInForm" classname="com.guardrail.android.GuardrailAppTest" time="28.73" />
+  <testcase name="mainTabsNavigateBetweenRootScreens" classname="com.guardrail.android.GuardrailAppTest" time="24.384" />
+</testsuite>

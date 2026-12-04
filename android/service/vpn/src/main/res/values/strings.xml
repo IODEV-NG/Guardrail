@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_channel_name">DNS protection</string>
+    <string name="vpn_channel_description">Shows when Guardrail is handling DNS on this phone.</string>
+    <string name="vpn_notification_title">Guardrail DNS protection</string>
+    <string name="vpn_notification_text">DNS-only pass-through · no filtering policy installed</string>
+</resources>

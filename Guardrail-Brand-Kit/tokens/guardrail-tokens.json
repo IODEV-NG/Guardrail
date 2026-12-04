@@ -1,0 +1,221 @@
+{
+  "color": {
+    "primary-50": {
+      "$value": "#EBF4FF",
+      "$type": "color"
+    },
+    "primary-100": {
+      "$value": "#D6E8FF",
+      "$type": "color"
+    },
+    "primary-200": {
+      "$value": "#ADD1FF",
+      "$type": "color"
+    },
+    "primary-300": {
+      "$value": "#75B1FF",
+      "$type": "color"
+    },
+    "primary-400": {
+      "$value": "#3A93FF",
+      "$type": "color"
+    },
+    "primary-500": {
+      "$value": "#0080FB",
+      "$type": "color"
+    },
+    "primary-600": {
+      "$value": "#0066D6",
+      "$type": "color"
+    },
+    "primary-700": {
+      "$value": "#0050AD",
+      "$type": "color"
+    },
+    "primary-800": {
+      "$value": "#003A80",
+      "$type": "color"
+    },
+    "primary-900": {
+      "$value": "#002552",
+      "$type": "color"
+    },
+    "secondary-50": {
+      "$value": "#EEF1F9",
+      "$type": "color"
+    },
+    "secondary-100": {
+      "$value": "#D5DCEE",
+      "$type": "color"
+    },
+    "secondary-200": {
+      "$value": "#A9B6DA",
+      "$type": "color"
+    },
+    "secondary-300": {
+      "$value": "#7285BD",
+      "$type": "color"
+    },
+    "secondary-400": {
+      "$value": "#3F5496",
+      "$type": "color"
+    },
+    "secondary-500": {
+      "$value": "#1D3377",
+      "$type": "color"
+    },
+    "secondary-600": {
+      "$value": "#0A1F5C",
+      "$type": "color"
+    },
+    "secondary-700": {
+      "$value": "#081A4C",
+      "$type": "color"
+    },
+    "secondary-800": {
+      "$value": "#071636",
+      "$type": "color"
+    },
+    "secondary-900": {
+      "$value": "#050F26",
+      "$type": "color"
+    },
+    "accent-cyan-100": {
+      "$value": "#CCFDFF",
+      "$type": "color"
+    },
+    "accent-cyan-300": {
+      "$value": "#66F7FD",
+      "$type": "color"
+    },
+    "accent-cyan-500": {
+      "$value": "#00F2FC",
+      "$type": "color"
+    },
+    "accent-cyan-700": {
+      "$value": "#00A9BD",
+      "$type": "color"
+    },
+    "accent-violet-100": {
+      "$value": "#E7E0FF",
+      "$type": "color"
+    },
+    "accent-violet-300": {
+      "$value": "#A58DFC",
+      "$type": "color"
+    },
+    "accent-violet-500": {
+      "$value": "#4915F8",
+      "$type": "color"
+    },
+    "accent-violet-700": {
+      "$value": "#3410B8",
+      "$type": "color"
+    },
+    "road-500": {
+      "$value": "#003298",
+      "$type": "color"
+    },
+    "road-700": {
+      "$value": "#051B45",
+      "$type": "color"
+    },
+    "neutral-0": {
+      "$value": "#FFFFFF",
+      "$type": "color"
+    },
+    "neutral-50": {
+      "$value": "#F4F8FF",
+      "$type": "color"
+    },
+    "neutral-100": {
+      "$value": "#E8EFFB",
+      "$type": "color"
+    },
+    "neutral-200": {
+      "$value": "#D3E5FB",
+      "$type": "color"
+    },
+    "neutral-300": {
+      "$value": "#B7C5DE",
+      "$type": "color"
+    },
+    "neutral-400": {
+      "$value": "#8A9BBB",
+      "$type": "color"
+    },
+    "neutral-500": {
+      "$value": "#5E7094",
+      "$type": "color"
+    },
+    "neutral-600": {
+      "$value": "#3F5073",
+      "$type": "color"
+    },
+    "neutral-700": {
+      "$value": "#26355A",
+      "$type": "color"
+    },
+    "neutral-800": {
+      "$value": "#141F3D",
+      "$type": "color"
+    },
+    "neutral-900": {
+      "$value": "#0B1430",
+      "$type": "color"
+    },
+    "success-50": {
+      "$value": "#E6F6EC",
+      "$type": "color"
+    },
+    "success-500": {
+      "$value": "#12A150",
+      "$type": "color"
+    },
+    "success-700": {
+      "$value": "#0B7A3B",
+      "$type": "color"
+    },
+    "warning-50": {
+      "$value": "#FFF4DB",
+      "$type": "color"
+    },
+    "warning-500": {
+      "$value": "#F5A300",
+      "$type": "color"
+    },
+    "warning-700": {
+      "$value": "#8A5A00",
+      "$type": "color"
+    },
+    "error-50": {
+      "$value": "#FDECEC",
+      "$type": "color"
+    },
+    "error-500": {
+      "$value": "#E5484D",
+      "$type": "color"
+    },
+    "error-700": {
+      "$value": "#B42328",
+      "$type": "color"
+    }
+  },
+  "gradient": {
+    "brand": "linear-gradient(135deg,#00F2FC 0%,#0080FB 45%,#4915F8 100%)",
+    "road": "linear-gradient(160deg,#003298,#051B45)",
+    "midnight": "linear-gradient(180deg,#0A1F5C,#050F26)"
+  },
+  "font": {
+    "display": "Poppins",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "radius": {
+    "sm": 8,
+    "md": 12,
+    "lg": 20,
+    "xl": 28
+  },
+  "spacing_base": 4
+}
