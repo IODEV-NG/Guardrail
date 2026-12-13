@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import smtplib
 import socket
+import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
@@ -44,8 +45,24 @@ class EmailAdapter(Protocol):
     ) -> None: ...
 
 
+def tls_context() -> ssl.SSLContext:
+    """A verifying TLS context for the mail relay.
+
+    Without an explicit context, ``smtplib`` falls back to one that skips
+    certificate and hostname checks, so anyone on the path to the relay could
+    read the SMTP credentials and every token in transit (review C2).
+    """
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def _classify_smtp(exc: Exception) -> EmailDeliveryError:
     if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return ConfigurationEmailError()
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        # A relay whose certificate does not verify is an operator problem: keep
+        # retrying slowly instead of dead-lettering, and never send in clear.
         return ConfigurationEmailError()
     if isinstance(exc, smtplib.SMTPRecipientsRefused):
         codes = [code for code, _ in exc.recipients.values()]
@@ -89,11 +106,13 @@ class SmtpEmailAdapter:
 
         smtp: smtplib.SMTP | smtplib.SMTP_SSL
         try:
+            context = tls_context()
             if settings.smtp_ssl:
                 smtp = smtplib.SMTP_SSL(
                     settings.smtp_host,
                     settings.smtp_port,
                     timeout=settings.smtp_connect_timeout_seconds,
+                    context=context,
                 )
             else:
                 smtp = smtplib.SMTP(timeout=settings.smtp_connect_timeout_seconds)
@@ -101,7 +120,7 @@ class SmtpEmailAdapter:
             try:
                 smtp.sock.settimeout(settings.smtp_timeout_seconds)  # type: ignore[union-attr]
                 if settings.smtp_starttls and not settings.smtp_ssl:
-                    smtp.starttls()
+                    smtp.starttls(context=context)
                 if settings.smtp_username and settings.smtp_password:
                     smtp.login(
                         settings.smtp_username,
