@@ -171,6 +171,15 @@ class ContactService:
         if contact.verification_status == "revoked":
             await self._session.commit()
             return
+        # Tell an accepted contact they were removed before the change makes
+        # them ineligible (review H1). A pending invitee is not told.
+        await self._planner.enqueue_relationship_notice(
+            owner_id=user_id,
+            contacts=[contact],
+            reason="contact_revoked",
+            subject_id=contact.id,
+            anchor=await self._now(),
+        )
         contact.verification_status = "revoked"
         contact.revoked_at = func.now()
         contact.invite_token_hash = None
@@ -185,11 +194,20 @@ class ContactService:
 
     async def remove(self, *, user_id: UUID, contact_id: UUID) -> None:
         await self._active_user(user_id)
-        contact = await self._contacts.get_for_user(contact_id, user_id)
+        contact = await self._contacts.get_for_user(contact_id, user_id, for_update=True)
         if contact is None:
             raise ApiError(
                 status_code=404, code="contact_not_found", message=CONTACT_NOT_FOUND_MESSAGE
             )
+        # The notice row keeps no reference to the contact, so the hard delete
+        # below does not cascade it away (review H1).
+        await self._planner.enqueue_relationship_notice(
+            owner_id=user_id,
+            contacts=[contact],
+            reason="contact_removed",
+            subject_id=contact.id,
+            anchor=await self._now(),
+        )
         await self._session.delete(contact)
         await self._session.commit()
         logger.info("contact.removed", contact_digest=_digest(contact_id))
@@ -289,6 +307,15 @@ class ContactService:
             permissions.update(preference.permissions)
             contact.owner_permissions = permissions
         if payload.paused is not None:
+            if payload.paused and not user.notifications_paused:
+                # Pausing silences every alert, so contacts are told (review H1).
+                await self._planner.enqueue_relationship_notice(
+                    owner_id=user_id,
+                    contacts=await self._contacts.list_for_user(user_id),
+                    reason="notifications_paused",
+                    subject_id=user_id,
+                    anchor=await self._now(),
+                )
             user.notifications_paused = payload.paused
         await self._session.commit()
         return user.notifications_paused, await self._contacts.list_for_user(user_id)
@@ -314,6 +341,9 @@ class ContactService:
         return items
 
     # --- Internals --------------------------------------------------------
+
+    async def _now(self) -> datetime:
+        return _as_utc((await self._session.execute(select(func.now()))).scalar_one())
 
     async def _active_user(self, user_id: UUID, *, for_update: bool = False) -> User:
         user = await self._users.get_by_id(user_id, for_update=for_update)

@@ -112,7 +112,9 @@ class NotificationOutbox(Base):
             "(kind = 'device_alert' AND event_id IS NULL AND device_id IS NOT NULL "
             "AND contact_id IS NOT NULL) OR "
             "(kind = 'invitation' AND event_id IS NULL AND device_id IS NULL "
-            "AND contact_id IS NOT NULL)",
+            "AND contact_id IS NOT NULL) OR "
+            "(kind = 'relationship_notice' AND event_id IS NULL AND device_id IS NULL "
+            "AND contact_id IS NULL)",
             name="kind_refs",
         ),
         ForeignKeyConstraint(
@@ -147,10 +149,13 @@ class NotificationOutbox(Base):
     device_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("devices.id", ondelete="CASCADE"), nullable=True
     )
-    contact_id: Mapped[UUID] = mapped_column(
+    # NULL only for relationship notices: they must survive the contact row's
+    # deletion (removal is a hard delete), so they carry the recipient and the
+    # owner/contact ids in the payload instead of a cascading reference.
+    contact_id: Mapped[UUID | None] = mapped_column(
         Uuid,
         ForeignKey("accountability_contacts.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
     channel: Mapped[str] = mapped_column(String(16), nullable=False)
     recipient: Mapped[str] = mapped_column(String(320), nullable=False)

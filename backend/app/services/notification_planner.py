@@ -8,6 +8,7 @@ rolls the originating fact back rather than leaving a silent gap.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -17,7 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.logging import get_logger
 from app.models.accountability import AccountabilityContact
-from app.models.constants import CONTACT_CONSENT_DEFAULTS, NOTIFICATION_CLASS_WINDOWS_SECONDS
+from app.models.constants import (
+    CONTACT_CONSENT_DEFAULTS,
+    NOTIFICATION_CLASS_WINDOWS_SECONDS,
+    RELATIONSHIP_NOTICE_REASONS,
+)
 from app.models.devices import Device
 from app.repositories.contacts import ContactRepository
 from app.repositories.notifications import NotificationRepository, QuotaDenied
@@ -75,6 +80,19 @@ def contact_eligible(contact: AccountabilityContact, class_: str) -> bool:
     consent = bool(contact.contact_consents.get(key, default))
     permission = bool(contact.owner_permissions.get(key, default))
     return consent and permission
+
+
+def notice_eligible(contact: AccountabilityContact) -> bool:
+    """A relationship notice goes to every contact who accepted and is still active.
+
+    Per-class consent, owner permissions and the owner's pause are deliberately
+    not consulted: the notice exists to tell the contact that monitoring changed.
+    """
+    return (
+        contact.verification_status == "accepted"
+        and contact.revoked_at is None
+        and contact.notification_channel == "email"
+    )
 
 
 def dedup_key(
@@ -229,6 +247,59 @@ class NotificationPlanner:
             contact_digest=_digest(contact.id),
         )
         return True
+
+    async def enqueue_relationship_notice(
+        self,
+        *,
+        owner_id: UUID,
+        contacts: Iterable[AccountabilityContact],
+        reason: str,
+        subject_id: UUID,
+        anchor: datetime,
+    ) -> int:
+        """Tell contacts that the owner ended or reduced monitoring (review C1/H1).
+
+        Call this in the same transaction as the owner's change and *before* the
+        change makes the contact ineligible. Rows carry no contact reference, so
+        removing the contact does not cascade the notice away. No quota applies:
+        each reason is terminal per subject or deduplicated per contact per day.
+        """
+        if reason not in RELATIONSHIP_NOTICE_REASONS:
+            raise ValueError("unknown_relationship_reason")
+        window = NOTIFICATION_CLASS_WINDOWS_SECONDS["relationship"]
+        bucket = int(anchor.timestamp()) // window
+        enqueued = 0
+        for contact in contacts:
+            if contact.user_id != owner_id or not notice_eligible(contact):
+                continue
+            key = hashlib.sha256(
+                f"relationship_notice|{contact.id}|{reason}|{subject_id}|{bucket}".encode()
+            ).hexdigest()
+            row = await self._outbox.enqueue(
+                kind="relationship_notice",
+                event_id=None,
+                device_id=None,
+                contact_id=None,
+                recipient=contact.contact_email,
+                class_="relationship",
+                dedup_key=key,
+                anchor=anchor,
+                payload_extra={
+                    "reason": reason,
+                    "owner": str(owner_id),
+                    "contact": str(contact.id),
+                },
+            )
+            if row is None:
+                continue
+            enqueued += 1
+            logger.info(
+                "notification.enqueued",
+                class_="relationship",
+                reason=reason,
+                contact_digest=_digest(contact.id),
+            )
+        return enqueued
 
     async def _fan_out(
         self,

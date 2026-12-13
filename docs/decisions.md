@@ -252,8 +252,9 @@ is not yet approved. No endpoint is shipped rather than shipping one that cannot
   `SELECT ... FOR UPDATE` on the owner row, so concurrent enrollments cannot exceed it. The
   specification defines **no** device limit, so this is documented as an abuse control.
 - **Revocation** is soft: `devices.revoked_at`, active keys revoked, device-bound refresh
-  tokens revoked, rows preserved, `protection_state` untouched, no accountability
-  notification. Status is **derived** from `revoked_at`; no `status` column is added.
+  tokens revoked, rows preserved, `protection_state` untouched. Since review H1 the owner's
+  accepted trusted contacts receive a fixed relationship notice (m7-plan §5.5); M4 originally
+  sent none. Status is **derived** from `revoked_at`; no `status` column is added.
 - **Storage.** `devices.public_key` stays NULL; `device_keys.public_key` is authoritative.
 - **Not implemented, deliberately:** hardware attestation, any hardware-backed claim, key
   rotation (needs proof-of-possession, which is M6), and `managed` enrollment mode.
@@ -291,7 +292,7 @@ Dispositions of the remaining findings:
 |---|---|---|
 | SEC-M4-04 | Revocation does not take the owner-row lock | **Accepted.** A concurrent enrollment can be refused with a transient `device_limit_reached`; the cap cannot be exceeded because revocations only decrease the count. No deadlock cycle exists: enrollment alone takes the `users` lock, and revocation touches `devices` → `device_keys` → `refresh_tokens` in one order |
 | SEC-M4-05 | A known public key can be pre-registered by another account, denying its owner that key | **Accepted for M4**, recorded as a one-shot denial of enrollment with no access or confidentiality impact. Proof of possession belongs to M6; until then clients generate the key immediately before enrolling and treat 409 as "regenerate" |
-| SEC-M4-07 | `account_status` enforced on enrollment only | **Accepted for M4.** Impact is limited to the account's own data for the access-token lifetime. Whether `refresh` rejects disabled accounts is UNVERIFIED and must be settled with M6 device authentication |
+| SEC-M4-07 | `account_status` enforced on enrollment only | **Resolved (review M1).** `refresh` now refuses any account that is not `active` with `401 invalid_token` and revokes the token family, so a disabled account keeps at most the remaining access-token lifetime. M6 routes already return `403 account_disabled` |
 | SEC-M4-08 | `private_key_material` reason unreachable for DER input | **Accepted.** Rejection is structural (`load_der_public_key` refuses private containers), which the review verified; only the reason code/monitoring is imprecise. Improving it is optional and has no security effect |
 
 **Would change if:** M6 adds key rotation or single-key revocation (SEC-M4-03's criteria must be

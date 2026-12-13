@@ -41,7 +41,22 @@ NOTIFICATION_STATUSES: tuple[str, ...] = (
 
 NOTIFICATION_CHANNELS: tuple[str, ...] = ("email", "push")
 
-NOTIFICATION_KINDS: tuple[str, ...] = ("event_alert", "device_alert", "invitation")
+NOTIFICATION_KINDS: tuple[str, ...] = (
+    "event_alert",
+    "device_alert",
+    "invitation",
+    "relationship_notice",
+)
+
+# Why a relationship notice was sent. These tell a contact that monitoring was
+# ended or reduced by the owner (review C1/H1). They bypass the owner's pause,
+# per-class consent and quotas, because they are about the relationship itself.
+RELATIONSHIP_NOTICE_REASONS: tuple[str, ...] = (
+    "device_revoked",
+    "notifications_paused",
+    "contact_revoked",
+    "contact_removed",
+)
 
 # Closed wire enum for client events. Severity and notification eligibility are
 # server-derived; the client never supplies either.
@@ -60,14 +75,21 @@ NOTIFICATION_CLASSES: tuple[str, ...] = (
     "filtering_unavailable",
     "recovery",
     "invitation",
+    "relationship",
 )
 
 # Per-class consent/permission defaults. Optional classes are off.
+#
+# ``disabled`` is on by default (review C1): a clean stop of protection sends a
+# final DISABLED heartbeat, the sweep never turns DISABLED into OFFLINE (Q-38),
+# so without this class the most common way to stop protection told nobody.
+# Both sides can still turn it off: the contact at acceptance, the owner through
+# permissions.
 CONTACT_CONSENT_DEFAULTS: dict[str, bool] = {
     "offline": True,
     "tampered": True,
     "filtering": False,
-    "disabled": False,
+    "disabled": True,
     "recovery": False,
 }
 
@@ -77,6 +99,7 @@ NOTIFICATION_CLASS_WINDOWS_SECONDS: dict[str, int] = {
     "tampered": 60 * 60,
     "filtering_unavailable": 6 * 60 * 60,
     "recovery": 6 * 60 * 60,
+    "relationship": 24 * 60 * 60,
 }
 
 AUDIT_ACTOR_TYPES: tuple[str, ...] = ("user", "device", "system")

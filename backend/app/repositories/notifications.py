@@ -33,6 +33,7 @@ PRIORITY = case(
     (NotificationOutbox.payload_json["class"].astext == "tampered", 0),
     (NotificationOutbox.payload_json["class"].astext == "offline", 1),
     (NotificationOutbox.payload_json["class"].astext == "disabled", 2),
+    (NotificationOutbox.payload_json["class"].astext == "relationship", 2),
     (NotificationOutbox.payload_json["class"].astext == "recovery", 3),
     (NotificationOutbox.payload_json["class"].astext == "invitation", 4),
     else_=5,
@@ -49,13 +50,17 @@ class NotificationRepository:
         kind: str,
         event_id: UUID | None,
         device_id: UUID | None,
-        contact_id: UUID,
+        contact_id: UUID | None,
         recipient: str,
         class_: str,
         dedup_key: str,
         anchor: datetime,
         token_ciphertext: str | None = None,
+        payload_extra: dict[str, str] | None = None,
     ) -> NotificationOutbox | None:
+        payload: dict[str, str] = {"class": class_, "anchor": anchor.isoformat()}
+        if payload_extra:
+            payload.update(payload_extra)
         statement = (
             pg_insert(NotificationOutbox)
             .values(
@@ -66,7 +71,7 @@ class NotificationRepository:
                 contact_id=contact_id,
                 channel="email",
                 recipient=recipient,
-                payload_json={"class": class_, "anchor": anchor.isoformat()},
+                payload_json=payload,
                 status="pending",
                 attempt_count=0,
                 next_attempt_at=func.now(),

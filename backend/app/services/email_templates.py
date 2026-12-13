@@ -31,6 +31,29 @@ SUBJECTS: dict[str, str] = {
     "filtering_unavailable": "Guardrail protection notice",
     "recovery": "Guardrail protection notice",
     "invitation": "Guardrail trusted-contact invitation",
+    "relationship": "Guardrail trusted-contact change",
+}
+
+# Relationship notices (review C1/H1). Fixed text; the only input is the
+# owner's account address, which the contact already saw on the invitation
+# they accepted.
+RELATIONSHIP_TEXT: dict[str, str] = {
+    "device_revoked": (
+        "Guardrail: {owner}, who listed you as a trusted contact, removed a device "
+        "from Guardrail. You will no longer receive alerts about that device."
+    ),
+    "notifications_paused": (
+        "Guardrail: {owner}, who listed you as a trusted contact, paused Guardrail "
+        "alerts. You will not receive alerts until they turn alerts back on."
+    ),
+    "contact_revoked": (
+        "Guardrail: {owner} removed you as a trusted contact. You will no longer "
+        "receive Guardrail alerts from this account."
+    ),
+    "contact_removed": (
+        "Guardrail: {owner} removed you as a trusted contact. You will no longer "
+        "receive Guardrail alerts from this account."
+    ),
 }
 
 
@@ -47,3 +70,11 @@ def render_invitation(*, inviter_email: str, accept_url: str) -> tuple[str, str]
         f"Open this link to review and accept: {accept_url}"
     )
     return SUBJECTS["invitation"], body
+
+
+def render_relationship_notice(*, reason: str, owner_email: str) -> tuple[str, str]:
+    try:
+        template = RELATIONSHIP_TEXT[reason]
+    except KeyError:
+        raise ValueError("unknown_relationship_reason") from None
+    return SUBJECTS["relationship"], template.format(owner=owner_email)

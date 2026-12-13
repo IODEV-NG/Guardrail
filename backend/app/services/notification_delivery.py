@@ -42,8 +42,12 @@ from app.services.email_adapter import (
     PermanentEmailError,
     TransientEmailError,
 )
-from app.services.email_templates import render_alert, render_invitation
-from app.services.notification_planner import contact_eligible
+from app.services.email_templates import (
+    render_alert,
+    render_invitation,
+    render_relationship_notice,
+)
+from app.services.notification_planner import contact_eligible, notice_eligible
 
 logger = get_logger(__name__)
 
@@ -246,7 +250,12 @@ class NotificationDeliveryService:
             if initial is None:
                 await session.rollback()
                 return None
+            if initial.kind == "relationship_notice":
+                return await self._gate_notice(session, initial)
             repo = NotificationRepository(session)
+            if initial.contact_id is None:
+                await repo.suppress(outbox_id=outbox_id, reason="contact_missing")
+                return None
             contact = await ContactRepository(session).get(
                 initial.contact_id, for_update=True
             )
@@ -343,6 +352,62 @@ class NotificationDeliveryService:
                 attempt=row.attempt_count,
                 class_=class_,
             )
+
+    async def _gate_notice(
+        self, session: AsyncSession, initial: NotificationOutbox
+    ) -> Handoff | None:
+        """Gate a relationship notice (review C1/H1).
+
+        The owner's pause and per-class consent do not apply. A notice about a
+        device or a pause is dropped if the contact has since left the
+        relationship; a notice that the contact was removed is always sent.
+        Lock order matches the alert path in `_gate`: contact -> account -> outbox.
+        """
+        repo = NotificationRepository(session)
+        payload = dict(initial.payload_json or {})
+        reason = str(payload.get("reason", ""))
+        try:
+            owner_id = UUID(str(payload.get("owner", "")))
+            contact_id = UUID(str(payload.get("contact", "")))
+        except ValueError:
+            await repo.suppress(outbox_id=initial.id, reason="malformed")
+            return None
+        if reason in ("device_revoked", "notifications_paused"):
+            contact = await ContactRepository(session).get(contact_id, for_update=True)
+            if contact is None or contact.user_id != owner_id or not notice_eligible(contact):
+                await repo.suppress(outbox_id=initial.id, reason="not_eligible")
+                return None
+        user = await UserRepository(session).get_by_id(owner_id, for_update=True)
+        if user is None:
+            await repo.suppress(outbox_id=initial.id, reason="account_inactive")
+            return None
+        row = (
+            await session.execute(
+                select(NotificationOutbox)
+                .where(NotificationOutbox.id == initial.id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if row is None or row.status != "retrying":
+            await session.rollback()
+            return None
+        try:
+            subject, body = render_relationship_notice(reason=reason, owner_email=user.email)
+        except ValueError:
+            await repo.suppress(outbox_id=initial.id, reason="malformed")
+            return None
+        handoff_token = uuid4()
+        await repo.handoff(outbox_id=initial.id, token=handoff_token)
+        return Handoff(
+            outbox_id=initial.id,
+            token=handoff_token,
+            recipient=row.recipient,
+            subject=subject,
+            body=body,
+            unsubscribe_url=None,
+            attempt=row.attempt_count,
+            class_="relationship",
+        )
 
     def _unsubscribe_token(
         self, contact: AccountabilityContact, *, now: datetime
