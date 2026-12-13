@@ -109,6 +109,7 @@ async def get_policy_service(
         session=session,
         settings=request.app.state.settings,
         rate_limiter=request.app.state.rate_limiter,
+        artifact_catalog=getattr(request.app.state, "artifact_catalog", None),
     )
 
 

@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     # Q-32: reads are per account, in the shared auth window. A polling loop is
     # cheap but not free, and this keeps one account from saturating the pool.
     policy_read_limit_per_account: int = Field(default=60, ge=1, le=10000)
+    # M5.4 (PO-04): version-to-container catalog for signed DNS policy
+    # artifacts. Unset means no `artifact` descriptor is ever served. The host
+    # allowlist is checked when the catalog loads, so a bad URL stops startup
+    # instead of reaching a device.
+    policy_artifact_catalog_path: str | None = None
+    policy_artifact_allowed_hosts: list[str] = Field(default_factory=list)
 
     # --- Heartbeat authentication (M6) ------------------------------------
     # Q-42: per-device quota, applied only after bearer auth, account status,

@@ -22,6 +22,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.policy_artifacts.descriptor import ArtifactDescriptor
+
 # A policy document is expected to be single-digit KB. JSONB would accept far
 # more, so a bound prevents a publisher bug (or a future free-text field) from
 # becoming a storage and response-size problem. Defensive today: with Q-28's
@@ -63,6 +65,9 @@ class PolicyResponse(PolicyContent):
 
     policy_version: int
     updated_at: datetime
+    # PO-04 (M5.4): optional signed-artifact descriptor. Omitted from the wire
+    # (not null) when there is no artifact, so pre-M5.4 clients see no change.
+    artifact: ArtifactDescriptor | None = None
 
 
 def _reason_for(exc: ValidationError) -> str:
@@ -101,13 +106,18 @@ def validate_document(payload: Mapping[str, Any]) -> PolicyContent:
     return content
 
 
-def make_etag(device_id: UUID, version: int) -> str:
+def make_etag(device_id: UUID, version: int, artifact_sha256: str | None = None) -> str:
     """Strong, device-scoped validator.
 
     Scoping by device matters: a client that reuses a validator from another
-    device must get a full response, never a false 304.
+    device must get a full response, never a false 304. When an artifact
+    descriptor is attached, its digest is part of the validator, so a client
+    that cached the response before the descriptor existed is not told "304"
+    and left without it (DT-13).
     """
-    return f'"{device_id}-v{version}"'
+    if artifact_sha256 is None:
+        return f'"{device_id}-v{version}"'
+    return f'"{device_id}-v{version}-a{artifact_sha256[:16]}"'
 
 
 def _opaque(tag: str) -> str:

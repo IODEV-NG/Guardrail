@@ -26,6 +26,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.errors import RATE_LIMITED, ApiError
 from app.logging import get_logger
+from app.policy_artifacts.descriptor import (
+    ArtifactCatalog,
+    ArtifactDescriptor,
+    required_categories,
+)
 from app.repositories.devices import DeviceRepository
 from app.repositories.policies import PolicyRepository
 from app.repositories.users import UserRepository
@@ -81,7 +86,9 @@ class PolicyService:
         session: AsyncSession,
         settings: Settings,
         rate_limiter: RateLimiter | None = None,
+        artifact_catalog: ArtifactCatalog | None = None,
     ) -> None:
+        self._artifact_catalog = artifact_catalog
         self._session = session
         self._settings = settings
         self._devices = DeviceRepository(session)
@@ -199,12 +206,15 @@ class PolicyService:
                 status_code=404, code="policy_not_found", message=POLICY_NOT_FOUND_MESSAGE
             )
 
-        etag = make_etag(device_id, policy.version)
         # Q-47: validate the stored document *before* the conditional decision.
         # Otherwise a corrupted row would be reported as "unchanged" (304) to a
         # client that already holds a valid copy, hiding the corruption instead
         # of failing closed. One extra parse; no new dependency.
         content = self._validated_stored(policy.policy_json, device_id=device_id)
+        artifact = self._artifact_for(policy.version, content, device_id=device_id)
+        etag = make_etag(
+            device_id, policy.version, artifact.sha256 if artifact is not None else None
+        )
         if if_none_match_satisfies(if_none_match, etag):
             logger.info(
                 "policy.served",
@@ -220,6 +230,7 @@ class PolicyService:
                 # Publication time, not row-mutation time: a no-op UPDATE must not
                 # make an unchanged document look newer.
                 "updated_at": policy.created_at,
+                "artifact": artifact,
             }
         )
         logger.info(
@@ -231,6 +242,33 @@ class PolicyService:
         return PolicyView(status_code=200, etag=etag, document=response)
 
     # --- Internals --------------------------------------------------------
+
+    def _artifact_for(
+        self, version: int, content: PolicyContent, *, device_id: UUID
+    ) -> ArtifactDescriptor | None:
+        """The mapped descriptor, or None. Never a guess or a default.
+
+        A descriptor whose categories cannot satisfy this policy's required
+        flags (PO-04 §2.2) is withheld: serving it would only make the client
+        reject it, and withholding keeps the response honest.
+        """
+        if self._artifact_catalog is None:
+            return None
+        descriptor = self._artifact_catalog.descriptor_for(version)
+        if descriptor is None:
+            return None
+        required = required_categories(
+            adult_content=content.adult_content, adult_ads=content.adult_ads
+        )
+        if not required <= set(descriptor.categories):
+            logger.error(
+                "policy.artifact_withheld",
+                device_id=str(device_id),
+                version=version,
+                reason="missing_required_category",
+            )
+            return None
+        return descriptor
 
     def _validated(self, document: Mapping[str, Any]) -> PolicyContent:
         try:
