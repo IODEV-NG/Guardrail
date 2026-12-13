@@ -17,17 +17,20 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.errors import RATE_LIMITED, ApiError
 from app.logging import get_logger
 from app.models.devices import Device, DeviceKey
+from app.repositories.contacts import ContactRepository
 from app.repositories.devices import DeviceRepository, KeyOwner
 from app.repositories.refresh_tokens import RefreshTokenRepository
 from app.repositories.users import UserRepository
 from app.security.device_keys import DeviceKeyError, ValidatedDeviceKey, validate_public_key
 from app.security.rate_limit import RateLimiter
+from app.services.notification_planner import NotificationPlanner
 
 logger = get_logger(__name__)
 
@@ -79,6 +82,8 @@ class DeviceService:
         self._devices = DeviceRepository(session)
         self._users = UserRepository(session)
         self._tokens = RefreshTokenRepository(session)
+        self._contacts = ContactRepository(session)
+        self._planner = NotificationPlanner(session, settings)
         self._limiter = rate_limiter
 
     # --- Enrollment ------------------------------------------------------
@@ -222,9 +227,11 @@ class DeviceService:
     async def revoke(self, *, user_id: UUID, device_id: UUID) -> None:
         """Soft-revoke the device, its active keys, and any device-bound sessions.
 
-        Deliberately does **not** touch `protection_state`, and sends no
-        accountability notification (M4 decision). M3 sessions are not
-        device-bound, so an account session used to enroll is unaffected.
+        Deliberately does **not** touch `protection_state`. Revoking a device ends
+        monitoring for it, so every accepted trusted contact is told, whatever
+        their alert preferences or the owner's pause (review H1; this replaces the
+        M4 "no notification" decision). M3 sessions are not device-bound, so an
+        account session used to enroll is unaffected.
         """
         device = await self._devices.get_for_user(device_id, user_id)
         if device is None:
@@ -239,6 +246,14 @@ class DeviceService:
 
         await self._devices.revoke(device)
         revoked_sessions = await self._tokens.revoke_for_device(device.id)
+        now = (await self._session.execute(select(func.now()))).scalar_one()
+        await self._planner.enqueue_relationship_notice(
+            owner_id=user_id,
+            contacts=await self._contacts.list_for_user(user_id),
+            reason="device_revoked",
+            subject_id=device.id,
+            anchor=now,
+        )
         await self._session.commit()
         logger.info(
             "device.revoked",

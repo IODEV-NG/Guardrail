@@ -152,6 +152,34 @@ def test_disabled_account_cannot_log_in(client: TestClient, db_engine: Engine) -
     assert response.json()["error"]["message"] == GENERIC_LOGIN_ERROR
 
 
+@pytest.mark.parametrize("status", ["disabled", "deleted"])
+def test_inactive_account_cannot_refresh(
+    client: TestClient, db_engine: Engine, status: str
+) -> None:
+    email = unique_email()
+    register(client, email)
+    first = login(client, email)
+    rotated = refresh(client, str(first["refresh_token"]))
+    assert rotated.status_code == 200
+    with db_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET account_status = :status WHERE email = :email"),
+            {"status": status, "email": email},
+        )
+
+    refused = refresh(client, str(rotated.json()["refresh_token"]))
+
+    assert refused.status_code == 401
+    assert refused.json()["error"]["code"] == "invalid_token"
+    # Re-enabling the account does not bring the revoked session back.
+    with db_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET account_status = 'active' WHERE email = :email"),
+            {"email": email},
+        )
+    assert refresh(client, str(rotated.json()["refresh_token"])).status_code == 401
+
+
 # --- Rotation -------------------------------------------------------------
 
 

@@ -142,6 +142,17 @@ class AuthService:
                 )
             raise ApiError(status_code=401, code=INVALID_TOKEN, message=INVALID_TOKEN_MESSAGE)
 
+        # A disabled or deleted account must not keep minting sessions (SEC-M4-07,
+        # review M1). The family is revoked, so every outstanding token for this
+        # session stops working, and the answer matches a revoked token so the
+        # contract stays one 401 shape.
+        user = await self._users.get_by_id(consumed.user_id)
+        if user is None or user.account_status != "active":
+            await self._tokens.revoke_family(consumed.family_id, reuse_detected=False)
+            await self._session.commit()
+            logger.info("auth.refresh_refused", reason="account_inactive")
+            raise ApiError(status_code=401, code=INVALID_TOKEN, message=INVALID_TOKEN_MESSAGE)
+
         pair = await self._issue_pair(
             consumed.user_id, family_id=consumed.family_id, device_id=consumed.device_id
         )

@@ -424,7 +424,7 @@ No obsolete notification is handed off. The event row, if any, is retained as a 
 
 | Wire token | Internal | Server severity | Notification class | Default |
 |---|---|---|---|---|
-| `protection_disabled` | `PROTECTION_DISABLED` | warning | disabled | Off; both sides opt in |
+| `protection_disabled` | `PROTECTION_DISABLED` | warning | disabled | On; either side can opt out (review C1) |
 | `vpn_disconnected` | `VPN_DISCONNECTED` | info | none | No notification |
 | `filtering_unavailable` | `FILTERING_UNAVAILABLE` | warning | filtering | Off |
 | `policy_tampered` | `POLICY_TAMPERED` | critical | tampered | On, with evidence |
@@ -518,11 +518,13 @@ never do (Q-71).
 | Scope | Storage | Default |
 |---|---|---|
 | Account pause | `users.notifications_paused` (M7-DB-5) | false |
-| Contact consent | `contact_consents` JSONB (M7-DB-4) | offline true, tampered true, filtering false, disabled false, recovery false |
+| Contact consent | `contact_consents` JSONB (M7-DB-4) | offline true, tampered true, filtering false, disabled true, recovery false |
 | Owner permission | `owner_permissions` JSONB (M7-DB-4) | same defaults |
 
-A class requires **both** true; `disabled` therefore needs genuine both-sided consent. The contact
-sets consents at acceptance; owner permissions are editable. Later per-class contact changes
+A class requires **both** true. `disabled` is on by default (review C1): the owner turning
+protection off cleanly is exactly what a trusted contact is there to hear about, so either side can
+still opt out, but neither has to opt in. The default applies to contacts invited after the change;
+existing rows keep the value they stored. The contact sets consents at acceptance; owner permissions are editable. Later per-class contact changes
 without an account are **DEFERRED**; the contact can withdraw all consent via the signed link.
 Changes apply immediately to rows not yet handed off; after the handoff marker they cannot recall
 the message (Q-75). Account pause is checked at the same gate (Q-77). Unknown/unverified contacts
@@ -531,6 +533,29 @@ are never sent.
 ---
 
 ## 6. SMTP adapter and worker design
+
+
+### 5.5 Relationship notices (review H1)
+
+An accepted email contact receives one fixed notice (kind `relationship_notice`, class
+`relationship`) when the owner:
+
+| Reason | Trigger |
+|---|---|
+| `device_revoked` | revokes a device (`DELETE /devices/{id}`) |
+| `notifications_paused` | turns the account pause on (false → true only) |
+| `contact_revoked` | revokes that accepted contact |
+| `contact_removed` | removes that accepted contact |
+
+These notices are not alerts: the account pause, per-class consent and quotas do not apply, and
+there is no unsubscribe link. A pending invitee is never told. The outbox row stores no
+`contact_id` (the owner and contact ids live in the payload), so a hard delete of the contact does
+not cascade the removal notice away. The dedup key covers contact, reason, subject and a 24-hour
+bucket, so repeated pause toggles send one notice a day. At the gate a device or pause notice is
+dropped if the contact has since left the relationship; a removal notice is always sent. The lock
+order at the gate is contact → account → outbox, the same as the alert path. Not covered yet: a
+re-authentication or delay on these owner actions, and a notice when the owner narrows a contact's
+permissions.
 
 ### 6.1 Provider and isolation
 
@@ -939,7 +964,7 @@ deletion verification, backlog drain, handoff recovery.
 | Contact disclosure | Owner-only list, one recipient per message | Compromised owner token |
 | Token interception | Hash, single use, expiry, rate limit | Email compromise |
 | Scanner auto-accept | POST confirmation only | User clicks without reading |
-| Coercion | Both-sided disabled opt-in, withdrawal, no content | Interpersonal dynamics |
+| Coercion | Disabled alerts on by default with opt-out on either side, withdrawal, no content | Interpersonal dynamics; a contact who receives disabled alerts by default |
 | Duplicate delivery | Dedup, lease, fenced handoff, bounded attempts | Crash after handoff |
 | In-flight recall | Explicit limitation | One message may arrive |
 | Backlog/delay | Durable outbox, bounded drain, oldest-age metric | No SLA |

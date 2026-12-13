@@ -63,7 +63,7 @@ behaviour, since it is now a contract:
 |---|---|---|
 | `POST /auth/register` | `{"email", "password"}` | **202** `{"status": "accepted"}` — identical for new and existing addresses |
 | `POST /auth/login` | `{"email", "password"}` | **200** `{"access_token", "token_type": "bearer", "expires_in": 900, "refresh_token"}`; **401** with one generic message otherwise |
-| `POST /auth/refresh` | `{"refresh_token"}` | **200** same shape as login; **401** for unknown/expired/revoked (`invalid_token`) or replayed (`token_reuse_detected`, which revokes the family) |
+| `POST /auth/refresh` | `{"refresh_token"}` | **200** same shape as login; **401** for unknown/expired/revoked tokens or an account that is not active (`invalid_token`; the family is revoked) or replayed (`token_reuse_detected`, which revokes the family) |
 | `POST /auth/logout` | `{"refresh_token"}` | **204** always, including for an unknown token |
 
 Errors use the `{"error": {"code", "message"}}` envelope. Validation failures return **422**
@@ -96,7 +96,7 @@ a 422, never ignored. A device belonging to another account returns **404**, not
 | Response | `POST` → 201 (new) or 200 (retry) with `device_id`, `key_id`, `algorithm`, `status`, `protection_state` (`UNVERIFIED`), `enrolled_at`. **No public-key material in any response** |
 | Cap | Configurable, default 10 **active** devices per account (`MAX_DEVICES_PER_ACCOUNT`), enforced while holding a lock on the owner row, so concurrent enrollments cannot exceed it. Revoked devices do not count. Not a specification requirement — an abuse control |
 | Modes | `consumer` only; `managed` is rejected (422) pending a separately defined design |
-| Revocation | `DELETE` → 204, idempotent. Stamps `devices.revoked_at` and active `device_keys.revoked_at`, revokes device-bound refresh tokens, keeps all rows, does **not** rewrite `protection_state`, sends **no** notification |
+| Revocation | `DELETE` → 204, idempotent. Stamps `devices.revoked_at` and active `device_keys.revoked_at`, revokes device-bound refresh tokens, keeps all rows, does **not** rewrite `protection_state`, and sends each accepted trusted contact a fixed relationship notice (review H1) |
 | Enrollment rate limit | **Per account only**: `DEVICE_ENROLL_LIMIT_PER_ACCOUNT` (default 10) per `AUTH_RATE_LIMIT_WINDOW_SECONDS` (300 s), keyed on a digest of the account id, failing open during a Redis outage (ADR-0012) |
 | Per-IP enrollment limit | **Not implemented in M4.** Per-IP limits cover the auth endpoints (`register`, `login`, `refresh`) only. This is a deliberate current boundary, not a protection to assume |
 | Path parameters | A malformed `device_id` (not a UUID) returns **422** `validation_error`; a well-formed but unknown **or foreign** id returns **404** `device_not_found`. The distinction is deliberate: format validation happens before any ownership lookup |

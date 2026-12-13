@@ -365,8 +365,12 @@ def test_withdrawal_before_handoff_suppresses_send(
 
     result = asyncio.run(_run(api_settings, adapter))
 
-    assert result.sent == 0
-    assert adapter.calls == []
+    # The queued tamper alert is withdrawn; the only send is the notice that
+    # tells the contact they were removed (review H1).
+    assert result.sent == 1
+    assert len(adapter.calls) == 1
+    assert adapter.calls[0]["subject"] == "Guardrail trusted-contact change"
+    assert "removed you as a trusted contact" in adapter.calls[0]["body"]
 
 
 def test_account_pause_suppresses_queued_work(
@@ -383,9 +387,11 @@ def test_account_pause_suppresses_queued_work(
 
     result = asyncio.run(_run(api_settings, adapter))
 
-    assert result.sent == 0
-    assert adapter.calls == []
+    # Pause silences the queued alert, but the contact is told alerts are paused.
     assert _outbox(db_engine)["status"] == "dead"
+    assert result.sent == 1
+    assert len(adapter.calls) == 1
+    assert "paused" in adapter.calls[0]["body"]
 
 
 def test_obsolete_filtering_alert_is_suppressed(

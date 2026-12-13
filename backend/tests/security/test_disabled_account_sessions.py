@@ -1,12 +1,12 @@
-"""Q-48: pin the *current* disabled-account session behaviour, without changing it.
+"""Disabled-account session behaviour (Q-48, SEC-M4-07, review M1).
 
-SEC-M4-07: account status is enforced on enrollment and policy reads, but
-``AuthService.refresh`` never reads ``users.account_status``, and device
-list/detail/revoke filter by ``user_id`` only. Q-48 authorises tests, not an M3
-contract change, so this module records what the code actually does.
+Refresh now reads ``users.account_status``: a disabled account cannot renew its
+session, and the refresh-token family is revoked so no outstanding token in it
+works either. The answer is the contract's ordinary 401 ``invalid_token``.
 
-If these assertions fail after a deliberate auth change, update them with that
-change; do not "fix" the auth service inside a heartbeat milestone.
+Access tokens already issued stay valid until they expire (15 minutes), and
+device list/detail/revoke still filter by ``user_id`` only; those parts are
+unchanged and still pinned here.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ def _disable(engine: Engine, user_email: str) -> None:
         )
 
 
-def test_current_disabled_account_session_behaviour(
+def test_disabled_account_session_behaviour(
     client: TestClient, db_engine: Engine
 ) -> None:
     email = unique_email()
@@ -53,12 +53,24 @@ def test_current_disabled_account_session_behaviour(
 
     _disable(db_engine, email)
 
-    # 1. Refresh still succeeds and mints a new access token (observed gap).
+    # 1. Refresh is refused and the whole token family is revoked.
     refreshed = client.post(
         "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
     )
-    assert refreshed.status_code == 200, refreshed.text
-    fresh_headers = {"Authorization": f"Bearer {refreshed.json()['access_token']}"}
+    assert refreshed.status_code == 401, refreshed.text
+    assert refreshed.json()["error"]["code"] == "invalid_token"
+    with db_engine.connect() as conn:
+        live = conn.execute(
+            text(
+                "SELECT count(*) FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id "
+                "WHERE u.email = :email AND rt.revoked_at IS NULL"
+            ),
+            {"email": email},
+        ).scalar_one()
+    assert live == 0
+
+    # The access token issued before the account was disabled lives out its TTL.
+    fresh_headers = headers
 
     # 2. Device list still works with a live token.
     listed = client.get(DEVICES, headers=fresh_headers)
