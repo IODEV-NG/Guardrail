@@ -1,0 +1,345 @@
+{
+  "contradictory": {
+    "category": "adult_content",
+    "decision": "block",
+    "file": "contradictory.grdpol",
+    "qname": "example.test"
+  },
+  "note": "Synthetic .test domains and a throwaway key. No private key is stored.",
+  "rejections": [
+    {
+      "family": "container",
+      "file": "reject-bad-magic.grdpol",
+      "reason": "bad_magic"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-created-after-expiry.grdpol",
+      "reason": "lifetime"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-duplicate-key.grdpol",
+      "reason": "manifest_duplicate_key"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-float-number.grdpol",
+      "reason": "manifest_float_not_permitted"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-lifetime-over-14-days.grdpol",
+      "reason": "lifetime"
+    },
+    {
+      "family": "container",
+      "file": "reject-manifest-length-overflow.grdpol",
+      "reason": "manifest_length"
+    },
+    {
+      "family": "container",
+      "file": "reject-manifest-length-zero.grdpol",
+      "reason": "manifest_length"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-non-canonical-manifest.grdpol",
+      "reason": "manifest_not_canonical"
+    },
+    {
+      "family": "payload",
+      "file": "reject-payload-bit-flip.grdpol",
+      "reason": "payload_digest"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-policy-version-zero.grdpol",
+      "reason": "policy_version"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-provenance-http-url.grdpol",
+      "reason": "provenance_url"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-schema-version-2.grdpol",
+      "reason": "schema_version"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-bad-a-label.grdpol",
+      "reason": "rule_bad_a_label"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-crlf.grdpol",
+      "reason": "rule_label_charset"
+    },
+    {
+      "family": "zip",
+      "file": "reject-shard-digest-mismatch.grdpol",
+      "reason": "shard_digest"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-duplicate-rule.grdpol",
+      "reason": "shard_order"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-ip-literal.grdpol",
+      "reason": "rule_ip_literal"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-leading-hyphen.grdpol",
+      "reason": "rule_label_charset"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-shard-path-traversal.grdpol",
+      "reason": "shard_path"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-rule-count-mismatch.grdpol",
+      "reason": "shard_rule_count"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-single-label.grdpol",
+      "reason": "rule_label_count"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-trailing-dot.grdpol",
+      "reason": "rule_empty_label"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-underscore.grdpol",
+      "reason": "rule_label_charset"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-unsorted.grdpol",
+      "reason": "shard_order"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-uppercase-rule.grdpol",
+      "reason": "rule_label_charset"
+    },
+    {
+      "family": "shard",
+      "file": "reject-shard-wildcard.grdpol",
+      "reason": "rule_label_charset"
+    },
+    {
+      "family": "signature",
+      "file": "reject-signature-bit-flip.grdpol",
+      "reason": "signature_invalid"
+    },
+    {
+      "family": "signature",
+      "file": "reject-signature-wrong-context.grdpol",
+      "reason": "signature_invalid"
+    },
+    {
+      "family": "payload",
+      "file": "reject-trailing-byte.grdpol",
+      "reason": "payload_size"
+    },
+    {
+      "family": "container",
+      "file": "reject-truncated-header.grdpol",
+      "reason": "container_truncated"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-unknown-category.grdpol",
+      "reason": "category_id"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-unknown-channel.grdpol",
+      "reason": "channel"
+    },
+    {
+      "family": "key",
+      "file": "reject-unknown-key-id.grdpol",
+      "reason": "unknown_key"
+    },
+    {
+      "family": "manifest",
+      "file": "reject-unknown-manifest-field.grdpol",
+      "reason": "manifest_keys"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-archive-comment.grdpol",
+      "reason": "zip_eocd"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-crc-mismatch.grdpol",
+      "reason": "zip_crc"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-data-descriptor-flag.grdpol",
+      "reason": "zip_flags"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-duplicate-entry.grdpol",
+      "reason": "zip_duplicate_entry"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-encrypted-flag.grdpol",
+      "reason": "zip_flags"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-extra-entry.grdpol",
+      "reason": "zip_unexpected_entry"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-extra-field.grdpol",
+      "reason": "zip_extra"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-local-name-mismatch.grdpol",
+      "reason": "zip_local_mismatch"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-ratio-bomb.grdpol",
+      "reason": "zip_ratio"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-size-lie.grdpol",
+      "reason": "shard_size_mismatch"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-symlink-attr.grdpol",
+      "reason": "zip_attributes"
+    },
+    {
+      "family": "zip",
+      "file": "reject-zip-unsupported-method.grdpol",
+      "reason": "zip_method"
+    }
+  ],
+  "valid": {
+    "descriptor": {
+      "categories": [
+        "malware_phishing",
+        "adult_content",
+        "adult_ads"
+      ],
+      "expires_at": "2026-12-08T00:00:00Z",
+      "key_id": "m54-synthetic-test-1",
+      "schema_version": 1,
+      "sha256": "9bcaabc9226e6b8679b1c381b4ba49f3c88aac5f511ef0780287aed1eb88acc6",
+      "size": 622,
+      "url": "https://artifacts.example.invalid/policies/7/9bcaabc9226e6b86.grdpol"
+    },
+    "expected": [
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "adult.example.test"
+      },
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "x.adult.example.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "safe.adult.example.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "deep.safe.adult.example.test"
+      },
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "exact-only.example.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "sub.exact-only.example.test"
+      },
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "wild.example.test"
+      },
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "a.b.wild.example.test"
+      },
+      {
+        "category": "adult_ads",
+        "decision": "block",
+        "qname": "ads.example.test"
+      },
+      {
+        "category": "adult_ads",
+        "decision": "block",
+        "qname": "tracker.ads-network.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "cdn.tracker.ads-network.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "notadult.example.test"
+      },
+      {
+        "category": "malware_phishing",
+        "decision": "block",
+        "qname": "shared.example.test"
+      },
+      {
+        "category": "malware_phishing",
+        "decision": "block",
+        "qname": "sub.shared.example.test"
+      },
+      {
+        "category": "malware_phishing",
+        "decision": "block",
+        "qname": "phish.example.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "example.test"
+      },
+      {
+        "decision": "forward",
+        "qname": "unrelated.test"
+      },
+      {
+        "category": "adult_content",
+        "decision": "block",
+        "qname": "_dmarc.adult.example.test"
+      }
+    ],
+    "file": "valid.grdpol",
+    "policy_version": 7,
+    "sha256": "9bcaabc9226e6b8679b1c381b4ba49f3c88aac5f511ef0780287aed1eb88acc6"
+  },
+  "verify_at": "2026-12-02T00:00:00Z"
+}

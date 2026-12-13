@@ -21,11 +21,15 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // The end-to-end DNS test reuses the synthetic signed corpus from :core:policy.
+    sourceSets["test"].resources.srcDir("../../core/policy/src/test/resources")
 }
 
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:data"))
+    implementation(project(":core:policy"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

@@ -20,6 +20,7 @@ from app.config import Settings, get_settings
 from app.database import create_engine, create_session_factory
 from app.errors import register_error_handlers
 from app.logging import configure_logging
+from app.policy_artifacts.descriptor import ArtifactCatalog
 from app.security.rate_limit import build_rate_limiter
 
 __version__ = "0.1.0"
@@ -53,6 +54,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = create_engine(resolved)
     app.state.session_factory = create_session_factory(app.state.engine)
     app.state.rate_limiter = build_rate_limiter(resolved)
+    # Fail at startup, never at request time, if the catalog is invalid.
+    app.state.artifact_catalog = (
+        ArtifactCatalog.load(
+            resolved.policy_artifact_catalog_path, resolved.policy_artifact_allowed_hosts
+        )
+        if resolved.policy_artifact_catalog_path
+        else None
+    )
 
     register_error_handlers(app)
     app.include_router(auth.router, prefix=resolved.api_path_prefix)

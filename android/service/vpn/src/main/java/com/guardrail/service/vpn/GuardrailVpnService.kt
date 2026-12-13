@@ -18,6 +18,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.guardrail.core.data.HeartbeatCoordinator
 import com.guardrail.core.data.HeartbeatSignal
+import com.guardrail.core.policy.PolicyRuntime
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
@@ -69,6 +70,8 @@ class GuardrailVpnService : VpnService() {
     @Volatile
     private var tunOut: FileOutputStream? = null
     private var dnsProxy: DnsProxy? = null
+    @Volatile
+    private var policyRuntime: PolicyRuntime? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var tunnelThread: Thread? = null
     private var watchdogThread: Thread? = null
@@ -148,6 +151,9 @@ class GuardrailVpnService : VpnService() {
     }
 
     private fun establishTunnel(generation: Long) {
+        if (policyRuntime == null) {
+            policyRuntime = PolicyHost.create(applicationContext)
+        }
         val pfd = try {
             val builder = Builder()
                 .setSession("Guardrail DNS-only")
@@ -242,6 +248,8 @@ class GuardrailVpnService : VpnService() {
             ),
             resolvers = ::configuredResolvers,
             onHealth = { healthy -> reportHealth(healthy, generation) },
+            blocker = policyRuntime?.let { runtime -> DnsBlockDecider { name -> runtime.decide(name).blocked } }
+                ?: NoBlocking,
         )
         monitor.established(sessionId = generation)
         return true
@@ -499,7 +507,10 @@ class GuardrailVpnService : VpnService() {
         val now = SystemClock.elapsedRealtime()
         if (healthy) {
             if (lastReportedHealth != true || now - lastReportedAt >= HEALTH_REPORT_INTERVAL_MILLIS) {
-                monitor.forwardingHealthy(policyVerified = false, sessionId = generation)
+                monitor.forwardingHealthy(
+                    policyVerified = policyRuntime?.evidence()?.policyVerified == true,
+                    sessionId = generation,
+                )
                 lastReportedAt = now
             }
         } else {

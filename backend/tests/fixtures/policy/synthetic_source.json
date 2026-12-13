@@ -1,0 +1,39 @@
+{
+  "categories": {
+    "adult_content": {
+      "block": [
+        "adult.example.test",
+        "=Exact-Only.Example.Test",
+        "*.wild.example.test",
+        "ADULT.example.test."
+      ],
+      "allow": ["safe.adult.example.test", "sub.shared.example.test"]
+    },
+    "adult_ads": {
+      "block": ["ads.example.test", "=tracker.ads-network.test"]
+    },
+    "malware_phishing": {
+      "block": ["shared.example.test", "phish.example.test"]
+    }
+  },
+  "expected": [
+    {"qname": "adult.example.test", "decision": "block", "category": "adult_content"},
+    {"qname": "x.adult.example.test", "decision": "block", "category": "adult_content"},
+    {"qname": "safe.adult.example.test", "decision": "forward"},
+    {"qname": "deep.safe.adult.example.test", "decision": "forward"},
+    {"qname": "exact-only.example.test", "decision": "block", "category": "adult_content"},
+    {"qname": "sub.exact-only.example.test", "decision": "forward"},
+    {"qname": "wild.example.test", "decision": "block", "category": "adult_content"},
+    {"qname": "a.b.wild.example.test", "decision": "block", "category": "adult_content"},
+    {"qname": "ads.example.test", "decision": "block", "category": "adult_ads"},
+    {"qname": "tracker.ads-network.test", "decision": "block", "category": "adult_ads"},
+    {"qname": "cdn.tracker.ads-network.test", "decision": "forward"},
+    {"qname": "notadult.example.test", "decision": "forward"},
+    {"qname": "shared.example.test", "decision": "block", "category": "malware_phishing"},
+    {"qname": "sub.shared.example.test", "decision": "block", "category": "malware_phishing"},
+    {"qname": "phish.example.test", "decision": "block", "category": "malware_phishing"},
+    {"qname": "example.test", "decision": "forward"},
+    {"qname": "unrelated.test", "decision": "forward"},
+    {"qname": "_dmarc.adult.example.test", "decision": "block", "category": "adult_content"}
+  ]
+}

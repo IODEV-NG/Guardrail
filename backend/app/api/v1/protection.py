@@ -53,6 +53,8 @@ _CACHE_CONTROL = "private, max-age=0, must-revalidate"
 @router.get(
     "/policy",
     response_model=PolicyResponse,
+    # `artifact` is omitted, not null, when no signed artifact is mapped.
+    response_model_exclude_none=True,
     responses={304: {"description": "Policy unchanged for this validator"}},
     summary="Fetch the current policy for one owned device",
     description=(
