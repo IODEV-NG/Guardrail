@@ -22,6 +22,20 @@ object PassThroughDnsRule : DnsRule {
 }
 
 /**
+ * The verified-policy decision (M5.4). Returns true when the name must be
+ * answered locally with NXDOMAIN. It sees the lowercase query name only, keeps
+ * nothing, and must not log it.
+ */
+fun interface DnsBlockDecider {
+    fun blocks(canonicalName: String): Boolean
+}
+
+/** No verified policy: nothing is blocked. */
+object NoBlocking : DnsBlockDecider {
+    override fun blocks(canonicalName: String): Boolean = false
+}
+
+/**
  * Bounded DNS processing. Parsing happens on the TUN reader; only valid
  * A/AAAA queries reach the small worker pool.
  */
@@ -30,6 +44,7 @@ class DnsProxy(
     private val resolvers: () -> List<InetSocketAddress>,
     private val rule: DnsRule = PassThroughDnsRule,
     private val onHealth: (Boolean) -> Unit,
+    private val blocker: DnsBlockDecider = NoBlocking,
 ) {
     private val executor = ThreadPoolExecutor(
         CORE_WORKERS,
@@ -56,6 +71,13 @@ class DnsProxy(
         val parsed = DnsPacketCodec.parseQuery(query)
         if (parsed !is DnsPacketCodec.ParseResult.Valid) return false
         if (!rule.shouldForward(parsed.question)) return false
+        if (blocker.blocks(parsed.question.canonicalName)) {
+            // Answered here: no upstream query, and not resolver health evidence.
+            val outcome = DnsBlockResponse.nxdomain(query)
+            if (outcome !is DnsBlockResponse.Outcome.Answer) return false
+            onResponse(outcome.bytes)
+            return true
+        }
         try {
             executor.execute {
                 val response = when (transport) {

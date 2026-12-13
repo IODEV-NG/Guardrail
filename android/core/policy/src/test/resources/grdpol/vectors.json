@@ -9,187 +9,233 @@
   "rejections": [
     {
       "family": "container",
-      "file": "reject-bad-magic.grdpol"
+      "file": "reject-bad-magic.grdpol",
+      "reason": "bad_magic"
     },
     {
       "family": "manifest",
-      "file": "reject-created-after-expiry.grdpol"
+      "file": "reject-created-after-expiry.grdpol",
+      "reason": "lifetime"
     },
     {
       "family": "manifest",
-      "file": "reject-duplicate-key.grdpol"
+      "file": "reject-duplicate-key.grdpol",
+      "reason": "manifest_duplicate_key"
     },
     {
       "family": "manifest",
-      "file": "reject-float-number.grdpol"
+      "file": "reject-float-number.grdpol",
+      "reason": "manifest_float_not_permitted"
     },
     {
       "family": "manifest",
-      "file": "reject-lifetime-over-14-days.grdpol"
+      "file": "reject-lifetime-over-14-days.grdpol",
+      "reason": "lifetime"
     },
     {
       "family": "container",
-      "file": "reject-manifest-length-overflow.grdpol"
+      "file": "reject-manifest-length-overflow.grdpol",
+      "reason": "manifest_length"
     },
     {
       "family": "container",
-      "file": "reject-manifest-length-zero.grdpol"
+      "file": "reject-manifest-length-zero.grdpol",
+      "reason": "manifest_length"
     },
     {
       "family": "manifest",
-      "file": "reject-non-canonical-manifest.grdpol"
+      "file": "reject-non-canonical-manifest.grdpol",
+      "reason": "manifest_not_canonical"
     },
     {
       "family": "payload",
-      "file": "reject-payload-bit-flip.grdpol"
+      "file": "reject-payload-bit-flip.grdpol",
+      "reason": "payload_digest"
     },
     {
       "family": "manifest",
-      "file": "reject-policy-version-zero.grdpol"
+      "file": "reject-policy-version-zero.grdpol",
+      "reason": "policy_version"
     },
     {
       "family": "manifest",
-      "file": "reject-provenance-http-url.grdpol"
+      "file": "reject-provenance-http-url.grdpol",
+      "reason": "provenance_url"
     },
     {
       "family": "manifest",
-      "file": "reject-schema-version-2.grdpol"
+      "file": "reject-schema-version-2.grdpol",
+      "reason": "schema_version"
     },
     {
       "family": "shard",
-      "file": "reject-shard-bad-a-label.grdpol"
+      "file": "reject-shard-bad-a-label.grdpol",
+      "reason": "rule_bad_a_label"
     },
     {
       "family": "shard",
-      "file": "reject-shard-crlf.grdpol"
+      "file": "reject-shard-crlf.grdpol",
+      "reason": "rule_label_charset"
     },
     {
       "family": "zip",
-      "file": "reject-shard-digest-mismatch.grdpol"
+      "file": "reject-shard-digest-mismatch.grdpol",
+      "reason": "shard_digest"
     },
     {
       "family": "shard",
-      "file": "reject-shard-duplicate-rule.grdpol"
+      "file": "reject-shard-duplicate-rule.grdpol",
+      "reason": "shard_order"
     },
     {
       "family": "shard",
-      "file": "reject-shard-ip-literal.grdpol"
+      "file": "reject-shard-ip-literal.grdpol",
+      "reason": "rule_ip_literal"
     },
     {
       "family": "shard",
-      "file": "reject-shard-leading-hyphen.grdpol"
+      "file": "reject-shard-leading-hyphen.grdpol",
+      "reason": "rule_label_charset"
     },
     {
       "family": "manifest",
-      "file": "reject-shard-path-traversal.grdpol"
+      "file": "reject-shard-path-traversal.grdpol",
+      "reason": "shard_path"
     },
     {
       "family": "shard",
-      "file": "reject-shard-rule-count-mismatch.grdpol"
+      "file": "reject-shard-rule-count-mismatch.grdpol",
+      "reason": "shard_rule_count"
     },
     {
       "family": "shard",
-      "file": "reject-shard-single-label.grdpol"
+      "file": "reject-shard-single-label.grdpol",
+      "reason": "rule_label_count"
     },
     {
       "family": "shard",
-      "file": "reject-shard-trailing-dot.grdpol"
+      "file": "reject-shard-trailing-dot.grdpol",
+      "reason": "rule_empty_label"
     },
     {
       "family": "shard",
-      "file": "reject-shard-underscore.grdpol"
+      "file": "reject-shard-underscore.grdpol",
+      "reason": "rule_label_charset"
     },
     {
       "family": "shard",
-      "file": "reject-shard-unsorted.grdpol"
+      "file": "reject-shard-unsorted.grdpol",
+      "reason": "shard_order"
     },
     {
       "family": "shard",
-      "file": "reject-shard-uppercase-rule.grdpol"
+      "file": "reject-shard-uppercase-rule.grdpol",
+      "reason": "rule_label_charset"
     },
     {
       "family": "shard",
-      "file": "reject-shard-wildcard.grdpol"
+      "file": "reject-shard-wildcard.grdpol",
+      "reason": "rule_label_charset"
     },
     {
       "family": "signature",
-      "file": "reject-signature-bit-flip.grdpol"
+      "file": "reject-signature-bit-flip.grdpol",
+      "reason": "signature_invalid"
     },
     {
       "family": "signature",
-      "file": "reject-signature-wrong-context.grdpol"
+      "file": "reject-signature-wrong-context.grdpol",
+      "reason": "signature_invalid"
     },
     {
       "family": "payload",
-      "file": "reject-trailing-byte.grdpol"
+      "file": "reject-trailing-byte.grdpol",
+      "reason": "payload_size"
     },
     {
       "family": "container",
-      "file": "reject-truncated-header.grdpol"
+      "file": "reject-truncated-header.grdpol",
+      "reason": "container_truncated"
     },
     {
       "family": "manifest",
-      "file": "reject-unknown-category.grdpol"
+      "file": "reject-unknown-category.grdpol",
+      "reason": "category_id"
     },
     {
       "family": "manifest",
-      "file": "reject-unknown-channel.grdpol"
+      "file": "reject-unknown-channel.grdpol",
+      "reason": "channel"
     },
     {
       "family": "key",
-      "file": "reject-unknown-key-id.grdpol"
+      "file": "reject-unknown-key-id.grdpol",
+      "reason": "unknown_key"
     },
     {
       "family": "manifest",
-      "file": "reject-unknown-manifest-field.grdpol"
+      "file": "reject-unknown-manifest-field.grdpol",
+      "reason": "manifest_keys"
     },
     {
       "family": "zip",
-      "file": "reject-zip-archive-comment.grdpol"
+      "file": "reject-zip-archive-comment.grdpol",
+      "reason": "zip_eocd"
     },
     {
       "family": "zip",
-      "file": "reject-zip-crc-mismatch.grdpol"
+      "file": "reject-zip-crc-mismatch.grdpol",
+      "reason": "zip_crc"
     },
     {
       "family": "zip",
-      "file": "reject-zip-data-descriptor-flag.grdpol"
+      "file": "reject-zip-data-descriptor-flag.grdpol",
+      "reason": "zip_flags"
     },
     {
       "family": "zip",
-      "file": "reject-zip-duplicate-entry.grdpol"
+      "file": "reject-zip-duplicate-entry.grdpol",
+      "reason": "zip_duplicate_entry"
     },
     {
       "family": "zip",
-      "file": "reject-zip-encrypted-flag.grdpol"
+      "file": "reject-zip-encrypted-flag.grdpol",
+      "reason": "zip_flags"
     },
     {
       "family": "zip",
-      "file": "reject-zip-extra-entry.grdpol"
+      "file": "reject-zip-extra-entry.grdpol",
+      "reason": "zip_unexpected_entry"
     },
     {
       "family": "zip",
-      "file": "reject-zip-extra-field.grdpol"
+      "file": "reject-zip-extra-field.grdpol",
+      "reason": "zip_extra"
     },
     {
       "family": "zip",
-      "file": "reject-zip-local-name-mismatch.grdpol"
+      "file": "reject-zip-local-name-mismatch.grdpol",
+      "reason": "zip_local_mismatch"
     },
     {
       "family": "zip",
-      "file": "reject-zip-ratio-bomb.grdpol"
+      "file": "reject-zip-ratio-bomb.grdpol",
+      "reason": "zip_ratio"
     },
     {
       "family": "zip",
-      "file": "reject-zip-size-lie.grdpol"
+      "file": "reject-zip-size-lie.grdpol",
+      "reason": "shard_size_mismatch"
     },
     {
       "family": "zip",
-      "file": "reject-zip-symlink-attr.grdpol"
+      "file": "reject-zip-symlink-attr.grdpol",
+      "reason": "zip_attributes"
     },
     {
       "family": "zip",
-      "file": "reject-zip-unsupported-method.grdpol"
+      "file": "reject-zip-unsupported-method.grdpol",
+      "reason": "zip_method"
     }
   ],
   "valid": {

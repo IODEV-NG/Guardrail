@@ -25,6 +25,7 @@ include(
     ":app",
     ":core:model",
     ":core:data",
+    ":core:policy",
     ":core:designsystem",
     ":feature:auth",
     ":feature:onboarding",

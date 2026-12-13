@@ -356,12 +356,13 @@ def write_corpus(source_path: Path, out_dir: Path) -> dict[str, Any]:
     for name, (container, family) in sorted(corpus.variants.items()):
         try:
             verify_artifact(container, keyring=corpus.keyring, now=VERIFY_AT)
-        except ArtifactRejected:
-            pass
+        except ArtifactRejected as exc:
+            reason = exc.reason
         else:  # pragma: no cover - generator self-check
             raise AssertionError(f"variant {name} unexpectedly verified")
         (out_dir / f"reject-{name}.grdpol").write_bytes(container)
-        rejections.append({"file": f"reject-{name}.grdpol", "family": family})
+        # The Kotlin verifier must reject each variant with this same reason.
+        rejections.append({"file": f"reject-{name}.grdpol", "family": family, "reason": reason})
     index = {
         "verify_at": format_timestamp(VERIFY_AT),
         "valid": {
