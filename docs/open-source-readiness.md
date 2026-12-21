@@ -5,7 +5,7 @@
 **Default branch:** `main`  
 **Prepared on:** 2026-12-21
 
-This document records repository-readiness work and remaining decisions. It is not a claim of programme eligibility, production readiness, independent security certification, legal compliance, or community adoption.
+This document records repository-readiness work. It is not a claim of programme eligibility, production readiness, independent security certification, legal compliance, or community adoption.
 
 ## Current project description
 
@@ -23,44 +23,49 @@ The current implementation status is documented in [the main README](../README.m
 
 | Item | Status |
 |---|---|
-| Clear project README and status disclosure | Present; keep synchronized with implementation |
-| Contribution guide | Added on this preparation branch |
-| Code of conduct | Added on this preparation branch |
-| Security reporting policy | Added on this preparation branch |
-| Support guide | Added on this preparation branch |
-| Issue and pull-request templates | To be added |
-| OSI-approved licence | **Not selected; maintainer decision required** |
+| Project README and status disclosure | Present; keep synchronized with implementation |
+| Contribution guide, code of conduct, security policy, support guide | Added |
+| Issue and pull-request templates | Added |
+| OSI-approved licence | Apache License 2.0 added on this preparation branch |
+| Trademark guidance | Added in `TRADEMARKS.md` |
 | Release and versioning policy | Not established |
 | Automated CI and dependency/security scanning | Must be inspected and validated |
 | Public community activity and external contributors | Must be measured from GitHub; do not infer |
 
-## Licence decision — blocking
+## Licence and ownership
 
-The repository currently has no `LICENSE` file. A public GitHub repository without a licence does not automatically grant the public permission to use, modify, or redistribute its contents.
+The project source code covered by the repository's `LICENSE` file is licensed under the Apache License, Version 2.0. The copyright notice identifies **IODEV Innovations Limited**.
 
-Before calling Guardrail an open-source project, the maintainer must select and add an OSI-approved licence that matches the intended distribution and governance model. This is a project-owner decision, not an administrative detail. Confirm that the intended licence is compatible with all existing code, assets, fonts, datasets, and third-party dependencies. Do not add a licence until the maintainer has explicitly approved it.
+Apache 2.0 is an open-source, permissive licence. It permits commercial use, modification, redistribution, and the sale of copies or services based on the licensed code, subject to its conditions. It does **not** prevent someone from reproducing or selling a compliant copy of the code. It does require recipients to receive the licence, preserve applicable notices, and mark modified files; it also does not grant rights to the licensor's trademarks.
+
+The Guardrail and IODEV names, logos, and other brand identifiers are addressed separately in `TRADEMARKS.md`. Trademark guidance is not a substitute for formal trademark registration or legal advice.
+
+Before public release, confirm that IODEV Innovations Limited owns or is authorized to license every part of the code and that all third-party code, assets, fonts, datasets, and dependencies are compatible with the chosen licence. The Apache licence on this repository does not automatically relicense third-party materials that carry their own terms.
 
 ## Before inviting outside contributions
 
-- Confirm the licence and any third-party notices.
+- Confirm copyright ownership and authority to license all first-party material.
 - Review all tracked files for credentials, private keys, personal data, generated secrets, and accidental local configuration.
-- Review dependencies and their licences.
-- Reconcile stale documentation, especially the architecture and security document headers that still describe a Phase 0 design-only state while later sections and the README describe implemented milestones.
-- Confirm that CI commands match the actual Android and backend projects.
+- Review dependencies and third-party asset licences.
+- Reconcile stale documentation, especially architecture and security headers that still describe a Phase 0 design-only state while later sections and the README describe implemented milestones.
+- Confirm CI commands match the actual Android and backend projects.
 - Enable GitHub private vulnerability reporting if available.
 - Decide who maintains the project, reviews contributions, publishes releases, and handles security reports.
 - Add a release process only after reproducible builds and release evidence exist.
 
 ## Claude for Open Source application notes
 
-Anthropic's current programme terms require an individual applicant, a GitHub account at least two years old in good standing, public open-source activity in the preceding 90 days, and maintenance or contribution to at least one OSI-licensed project. Applicants must also qualify under a maintainer criterion or the discretionary Ecosystem Impact Track. See the [official programme page](https://claude.com/contact-sales/claude-for-oss) and [official terms](https://www.anthropic.com/claude-for-oss-terms).
+Anthropic's programme requirements and eligibility criteria can change. Check the [official programme page](https://claude.com/contact-sales/claude-for-oss) and its linked terms immediately before applying.
 
-A newly added licence does not establish ecosystem impact by itself. Guardrail's early stage and lack of verified external adoption must be disclosed. Do not claim package downloads, dependent repositories, external contributors, production users, or filtering capability without evidence.
+Adding an OSI-approved licence does not establish ecosystem impact by itself. Guardrail's early stage and lack of verified external adoption must be disclosed. Do not claim package downloads, dependent repositories, external contributors, production users, or filtering capability without evidence.
 
 ## Validation checklist
 
-- [ ] Maintainer approves an OSI licence and its scope.
-- [ ] Licence and third-party notices are committed.
+- [x] Maintainer selected Apache License 2.0 for the repository's first-party project code.
+- [x] Licence file added with IODEV Innovations Limited copyright notice.
+- [x] Trademark guidance added separately from the code licence.
+- [ ] Confirm legal entity ownership and authority to license all first-party contributions.
+- [ ] Audit third-party code, assets, fonts, datasets, and dependency licences.
 - [ ] README, architecture, security, and launch status are consistent.
 - [ ] Backend tests and static checks run successfully in a clean environment.
 - [ ] Android unit tests and build run successfully in a clean environment.
