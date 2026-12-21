@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a reproducible problem in Guardrail.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Guardrail is a development preview. Filtering is not implemented; the Android VPN is currently pass-through only. Do not include passwords, tokens, private keys, personal data, or browsing history.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem summary
+      description: What happened?
+      placeholder: Describe the issue clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS/device, app version or commit, and backend version if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or screenshots
+      description: Remove tokens, identifiers, private data, and secrets before posting.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I have removed secrets and personal data from this report.
+          required: true
