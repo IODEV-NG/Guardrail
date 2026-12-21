@@ -68,6 +68,10 @@ docs/                                       Architecture, contracts, security, r
 ```Not implemented: `ios/`, `filtering/`, and `infrastructure/`. There is no production
 deployment or release.
 
+## Open-source readiness
+
+Repository governance documents and the current open-source readiness checklist are in [`docs/open-source-readiness.md`](docs/open-source-readiness.md). First-party project code is licensed under Apache 2.0. This permits commercial reuse and redistribution under its conditions; it does not grant rights to the Guardrail or IODEV brands. See [`TRADEMARKS.md`](TRADEMARKS.md).
+
 ## Documentation index
 
 | Document | Purpose |
@@ -115,6 +119,4 @@ dependency-changing, or externally visible actions require approval before they 
 
 ## License
 
-**Not yet decided.** No license file exists, and none should be assumed. Distribution terms
-require an explicit product decision before any public release or third-party
-redistribution. Tracked in [`docs/decisions.md`](docs/decisions.md).
+First-party project code is licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 IODEV Innovations Limited. Apache 2.0 permits commercial use, modification, and redistribution subject to its terms. It does not grant permission to use IODEV or Guardrail trademarks; see [`TRADEMARKS.md`](TRADEMARKS.md). Third-party components may have separate licences.
