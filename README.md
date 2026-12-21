@@ -68,6 +68,10 @@ docs/                                       Architecture, contracts, security, r
 ```Not implemented: `ios/`, `filtering/`, and `infrastructure/`. There is no production
 deployment or release.
 
+## Open-source readiness
+
+Repository governance documents and the current open-source readiness checklist are in [`docs/open-source-readiness.md`](docs/open-source-readiness.md). Guardrail's licence is still undecided; do not assume permission to use, modify, or redistribute the code until an explicit licence is added.
+
 ## Documentation index
 
 | Document | Purpose |
