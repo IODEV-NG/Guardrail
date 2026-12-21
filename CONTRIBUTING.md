@@ -6,7 +6,7 @@ Thanks for your interest in Guardrail. Contributions are welcome when they impro
 
 Guardrail is a development preview. The Android app currently provides a DNS-only pass-through VPN; content filtering is **not implemented**. Do not describe the current build as actively blocking adult content or as production-ready. Read the [project README](README.md), [launch status](docs/launch/README.md), and [engineering guidance](AGENTS.md) before proposing work.
 
-The repository's open-source licence is still awaiting an explicit maintainer decision. Until a licence is added, the project has not granted general permission to use, modify, or redistribute its code. Please do not submit a contribution on the assumption that it is already open source.
+The first-party project code is licensed under the Apache License, Version 2.0. By intentionally submitting a contribution for inclusion, you agree that it is submitted under Apache 2.0 unless you clearly state otherwise or a separate written agreement applies. See [LICENSE](LICENSE).
 
 ## Before starting
 
@@ -44,6 +44,10 @@ A good pull request includes:
 - Screenshots or logs only when safe and relevant; redact identifiers and secrets.
 
 Maintainers may request changes, additional evidence, or a smaller scope. Please be respectful in review and discussion.
+
+## Brand and naming
+
+The Apache licence does not grant permission to use Guardrail or IODEV names, logos, or other brand identifiers as if an independent product were official. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Questions
 
