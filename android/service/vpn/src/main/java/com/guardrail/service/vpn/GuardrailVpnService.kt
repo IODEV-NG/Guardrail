@@ -16,8 +16,14 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
+import com.guardrail.core.data.ApiPolicySource
+import com.guardrail.core.data.AuthSessionManager
+import com.guardrail.core.data.DeviceIdentityStore
 import com.guardrail.core.data.HeartbeatCoordinator
 import com.guardrail.core.data.HeartbeatSignal
+import com.guardrail.core.data.PolicyRefreshOutcome
+import com.guardrail.core.data.PolicyUpdater
+import com.guardrail.core.data.ProtectionApi
 import com.guardrail.core.policy.PolicyRuntime
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.ByteArrayOutputStream
@@ -56,6 +62,15 @@ class GuardrailVpnService : VpnService() {
     @Inject
     lateinit var heartbeat: HeartbeatCoordinator
 
+    @Inject
+    lateinit var protectionApi: ProtectionApi
+
+    @Inject
+    lateinit var sessions: AuthSessionManager
+
+    @Inject
+    lateinit var identityStore: DeviceIdentityStore
+
     private val random = SecureRandom()
     private var heartbeatScope: CoroutineScope? = null
     private val writeLock = Any()
@@ -72,6 +87,8 @@ class GuardrailVpnService : VpnService() {
     private var dnsProxy: DnsProxy? = null
     @Volatile
     private var policyRuntime: PolicyRuntime? = null
+    @Volatile
+    private var policyUpdater: PolicyUpdater? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var tunnelThread: Thread? = null
     private var watchdogThread: Thread? = null
@@ -195,6 +212,40 @@ class GuardrailVpnService : VpnService() {
         }
         requestHealthCheck()
         startHeartbeatReporting()
+        startPolicyUpdates(generation)
+    }
+
+    /**
+     * Fetches the signed policy on a schedule while the tunnel runs. Without a
+     * shipped keyring there is no runtime and nothing to update. Stopping (in
+     * [cleanup]) never clears the active policy.
+     */
+    @Synchronized
+    private fun startPolicyUpdates(generation: Long) {
+        if (!running || generation != healthGeneration || policyUpdater != null) return
+        val runtime = policyRuntime ?: return
+        policyUpdater = PolicyUpdater(
+            source = ApiPolicySource(protectionApi, sessions, identityStore),
+            runtime = runtime,
+            allowedHosts = PolicyHost.ARTIFACT_HOSTS,
+            onInstalled = { onPolicyInstalled(generation) },
+            // Fixed codes only; no URL, domain or token is ever logged.
+            onEvent = { outcome, reason ->
+                if (outcome == PolicyRefreshOutcome.INSTALLED || reason == null) {
+                    Log.i(TAG, "policy_update:${outcome.name.lowercase()}")
+                } else {
+                    Log.w(TAG, "policy_update:${outcome.name.lowercase()}:$reason")
+                }
+            },
+        ).also { it.start() }
+    }
+
+    /** A new verified policy may change PROTECTED: publish fresh evidence now. */
+    @Synchronized
+    private fun onPolicyInstalled(generation: Long) {
+        if (!running || generation != healthGeneration) return
+        lastReportedHealth = null
+        requestHealthCheck()
     }
 
     private fun startHeartbeatReporting() {
@@ -527,6 +578,7 @@ class GuardrailVpnService : VpnService() {
                 if (running && generation == healthGeneration) {
                     requestHealthCheck()
                     heartbeat.requestImmediate()
+                    policyUpdater?.requestNow()
                 }
             }
 
@@ -627,6 +679,8 @@ class GuardrailVpnService : VpnService() {
         healthInFlight = false
         readerAlive = false
         unregisterNetworkCallback()
+        policyUpdater?.stop()
+        policyUpdater = null
         dnsProxy?.close()
         dnsProxy = null
         flows.values.forEach { it.close() }

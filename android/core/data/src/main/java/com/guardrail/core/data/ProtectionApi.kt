@@ -12,6 +12,15 @@ data class HeartbeatResponse(
     val duplicate: Boolean,
 )
 
+/** Result of `GET /protection/policy`. */
+sealed interface PolicyFetch {
+    /** A full policy document. [body] is the raw JSON, parsed by the caller's strict parser. */
+    class Document(val body: ByteArray, val etag: String?) : PolicyFetch
+
+    /** 304: the document behind the sent validator has not changed. */
+    data object NotModified : PolicyFetch
+}
+
 interface ProtectionApi {
     suspend fun heartbeat(
         accessToken: String,
@@ -22,6 +31,17 @@ interface ProtectionApi {
         accessToken: String,
         deviceId: String,
     ): ApiResult<ProtectionStatusResponse>
+
+    /**
+     * Fetches this device's current policy document. [etag] is sent as
+     * `If-None-Match` so an unchanged policy costs a 304 and no body.
+     */
+    suspend fun policy(
+        accessToken: String,
+        deviceId: String,
+        etag: String?,
+    ): ApiResult<PolicyFetch> =
+        ApiResult.Failure(0, "Policy fetch is not supported.", "not_supported")
 }
 
 /**
@@ -85,6 +105,31 @@ class HttpProtectionApi(
             expectedStatuses = setOf(200),
             parse = ::parseStatusResponse,
         )
+    }
+
+    override suspend fun policy(
+        accessToken: String,
+        deviceId: String,
+        etag: String?,
+    ): ApiResult<PolicyFetch> {
+        val canonical = canonicalUuid(deviceId)
+            ?: return ApiResult.Failure(0, "Invalid device id.", "invalid_response")
+        return when (
+            val result = client.getBytes(
+                path = "/api/v1/protection/policy?device_id=$canonical",
+                bearerToken = accessToken,
+                ifNoneMatch = etag,
+                // A 304 is only possible when a validator was sent.
+                expectedStatuses = if (etag != null) setOf(200, 304) else setOf(200),
+            )
+        ) {
+            is ApiResult.Failure -> result
+            is ApiResult.Success -> if (result.value.status == 304) {
+                ApiResult.Success(PolicyFetch.NotModified)
+            } else {
+                ApiResult.Success(PolicyFetch.Document(result.value.body, result.value.etag))
+            }
+        }
     }
 
     private fun parseHeartbeatResponse(json: JsonValue): HeartbeatResponse {

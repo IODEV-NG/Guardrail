@@ -111,6 +111,95 @@ internal class HttpApiClient(
         }
     }
 
+    /**
+     * GET whose body is returned as raw bytes, for callers that parse with a
+     * stricter parser of their own. Same transport rules as [request]. A 304
+     * listed in [expectedStatuses] returns an empty body. The `ETag` response
+     * header is returned when it is short and printable; nothing else is kept.
+     */
+    suspend fun getBytes(
+        path: String,
+        bearerToken: String,
+        ifNoneMatch: String?,
+        expectedStatuses: Set<Int>,
+    ): ApiResult<RawResponse> = withContext(Dispatchers.IO) {
+        if (base.isBlank()) {
+            return@withContext ApiResult.Failure(
+                code = 0,
+                message = "The backend is not configured.",
+                errorCode = "backend_not_configured",
+            )
+        }
+        if (!base.startsWith("https://") && !(allowCleartext && base.startsWith("http://"))) {
+            return@withContext ApiResult.Failure(
+                code = 0,
+                message = "A secure backend connection is required.",
+                errorCode = "insecure_transport",
+            )
+        }
+
+        val connection: HttpURLConnection
+        try {
+            connection = URI.create(base + path).toURL().openConnection() as HttpURLConnection
+        } catch (exception: Exception) {
+            return@withContext networkFailure()
+        }
+
+        try {
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = connectTimeoutMillis
+            connection.readTimeout = readTimeoutMillis
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Authorization", "Bearer $bearerToken")
+            if (ifNoneMatch != null) connection.setRequestProperty("If-None-Match", ifNoneMatch)
+
+            val status = connection.responseCode
+            if (status in expectedStatuses) {
+                val etag = connection.getHeaderField("ETag")
+                    ?.takeIf { tag -> tag.length in 1..MAX_ETAG_LENGTH && tag.all { it.code in 0x20..0x7E } }
+                if (status == 304) {
+                    return@withContext ApiResult.Success(RawResponse(status, ByteArray(0), etag))
+                }
+                val body = connection.inputStream.use { readBoundedBytes(it) }
+                return@withContext ApiResult.Success(RawResponse(status, body, etag))
+            }
+
+            val errorCode = readErrorCode(connection.errorStream)
+            val retryAfter = connection.getHeaderField("Retry-After")
+                ?.trim()
+                ?.toLongOrNull()
+                ?.takeIf { it in 1..86_400 }
+            ApiResult.Failure(
+                code = status,
+                message = "The request was not accepted.",
+                errorCode = errorCode,
+                retryAfterSeconds = retryAfter,
+            )
+        } catch (exception: IOException) {
+            networkFailure()
+        } catch (exception: SecurityException) {
+            networkFailure()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun readBoundedBytes(input: java.io.InputStream): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(4096)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_RESPONSE_BYTES) throw IOException("Response too large")
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
+    }
+
     private fun readErrorCode(stream: java.io.InputStream?): String? {
         if (stream == null) return null
         return try {
@@ -161,5 +250,9 @@ internal class HttpApiClient(
 
     private companion object {
         const val MAX_RESPONSE_BYTES = 64 * 1024
+        const val MAX_ETAG_LENGTH = 256
     }
 }
+
+/** A raw 2xx/304 response: [body] is empty for 304. */
+internal class RawResponse(val status: Int, val body: ByteArray, val etag: String?)
