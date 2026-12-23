@@ -21,8 +21,9 @@ import java.io.IOException
  *   service runs exactly as before: no blocking and `policyVerified = false`.
  * - [ARTIFACT_HOSTS]: the CDN host(s) policy files may be fetched from.
  *
- * Only the last known good policy is loaded here. Fetching a new policy is
- * driven by the protection-policy response (not wired yet; see the M5.4 report).
+ * Only the last known good policy is loaded here. New policies are fetched on
+ * a schedule by `PolicyUpdater` (`:core:data`), which the VPN service starts
+ * once the tunnel is up.
  */
 internal object PolicyHost {
     private const val TAG = "GuardrailPolicy"

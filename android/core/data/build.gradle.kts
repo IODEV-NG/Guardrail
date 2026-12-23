@@ -13,8 +13,13 @@ kotlin {
     }
 }
 
+// The policy-updater tests install the synthetic signed corpus from :core:policy.
+sourceSets["test"].resources.srcDir("../policy/src/test/resources")
+
 dependencies {
     implementation(project(":core:model"))
+    // PolicyUpdater hands verified responses to the :core:policy runtime.
+    api(project(":core:policy"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.javax.inject)
     testImplementation(libs.junit)
