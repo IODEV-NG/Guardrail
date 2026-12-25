@@ -196,6 +196,9 @@ No command above has been run because `android/` does not exist.
 
 ## 6. Release gates
 
+How to configure and build the signed production APK:
+[release-build.md](release-build.md).
+
 A build is not releasable until:
 
 1. M1–M9 acceptance criteria are met, with PLAN-01 resolved for visual acceptance.

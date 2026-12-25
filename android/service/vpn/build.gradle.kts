@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -5,12 +7,36 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Same source as the app's release settings: android/release.properties, or
+// GUARDRAIL_POLICY_ARTIFACT_HOSTS. Comma-separated host names only.
+val policyArtifactHosts: String = (
+    System.getenv("GUARDRAIL_POLICY_ARTIFACT_HOSTS")
+        ?: Properties().apply {
+            val file = rootProject.file("release.properties")
+            if (file.isFile) file.inputStream().use { load(it) }
+        }.getProperty("policyArtifactHosts")
+    ).orEmpty()
+    .split(',')
+    .map { it.trim().lowercase() }
+    .filter { it.isNotEmpty() }
+    .onEach { host ->
+        require(Regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$").matches(host)) {
+            "policyArtifactHosts must be plain host names, not URLs: $host"
+        }
+    }
+    .joinToString(",")
+
 android {
     namespace = "com.guardrail.service.vpn"
     compileSdk = 35
 
     defaultConfig {
         minSdk = 26
+        buildConfigField("String", "POLICY_ARTIFACT_HOSTS", "\"$policyArtifactHosts\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
