@@ -183,8 +183,9 @@ Tests must not call live third-party services by default.
 7. **M3:** no access-token revocation list, so logout and family revocation stop *refresh*
    but a live access token remains valid for up to 15 minutes (ADR-0010).
 8. **M3:** auth rate limiting fails open when Redis is unreachable (ADR-0012).
-9. **M3:** `/auth/password-reset` is specified but not implemented (ADR-0013); there is no
-   recovery path yet.
+9. **Milestone 1:** password reset is an emailed 8-digit code (ADR-0017). Its strength rests
+   on the attempt cap and rate limits, and request timing differs slightly between known and
+   unknown addresses.
 10. **M3:** auth audit events are written to logs only — the `audit_logs` table is M10, so
     login and reuse detection are not yet durable audit records.
 11. **M4:** device enrollment and revocation are logged, not yet written to `audit_logs`

@@ -375,6 +375,61 @@ contract remains REQUIRES VALIDATION on real hardware (ADR-0004).
 **Would change if:** Q-46 defines the `adult_content` values (M5 schema only) or Q-49 gives
 `network_state` a state effect.
 
+## ADR-0017 — Password reset by emailed one-time code
+
+**Status:** PROPOSED and IMPLEMENTED (go-live milestone 1). Supersedes ADR-0013.
+
+- **Routes.** `POST /auth/password-reset/request {"email"}` always answers **202**
+  `{"status": "accepted"}`. `POST /auth/password-reset/confirm {"email", "code",
+  "new_password"}` answers **204**, or **400** `invalid_reset_code` with one message for
+  every failure (unknown address, wrong, used, expired, or locked code). A new password
+  that breaks the length policy answers **422** `invalid_password` and does not spend
+  the code.
+- **Why a typed code and not a link.** The app is sideloaded and has no deep links, and
+  there are no web pages yet (review H5). A code needs neither, and a mail scanner that
+  opens links cannot use it.
+- **Code.** Eight random digits, valid for 30 minutes, one outstanding per account (a new
+  request replaces the old one, and the old email is suppressed if it has not gone).
+  Storage keeps `HMAC-SHA256(key, reset_id | code)`, the key derived from `JWT_SECRET`
+  with a fixed label, because a plain hash of eight digits is reversible offline.
+- **Guessing.** Five wrong tries lock the code. Confirm is also limited per account (10)
+  and per IP (20) per 5-minute window; request is limited per account (3) and per IP (10).
+- **Delivery.** A `password_reset` outbox row with no event, device, or contact reference.
+  The code reaches the worker only in an AES-GCM envelope under the contact-token key,
+  bound to the reset row, and the envelope is cleared on send. The worker sends only while
+  the code is still live and the account active.
+- **Effect.** The new password is saved, the code is marked used, and every refresh token of
+  the account is revoked. Access tokens still live up to 15 minutes (ADR-0010). The app
+  does not sign in; the person signs in with the new password.
+- **Known limit.** Request timing differs slightly between an address with an account
+  (one row written, one envelope encrypted) and one without. The response body and
+  status are identical, and the per-IP limit bounds probing.
+
+## ADR-0018 — Account deletion
+
+**Status:** PROPOSED and IMPLEMENTED (go-live milestone 1). Closes Q-05 for the MVP.
+
+- **Route.** `POST /auth/account/delete {"password"}` with a bearer token. A POST, not a
+  `DELETE` with a body, because Android's `HttpURLConnection` does not reliably send one.
+- **Re-authentication.** The current password is required. A wrong one answers **403**
+  `password_incorrect`, not 401, so a client does not mistake it for a lost session and
+  refresh. Limited to 5 tries per account per window.
+- **What goes.** The `users` row is hard-deleted at once. Devices, keys, sessions, policies,
+  events, trusted contacts, quotas, pending invitations, and reset codes cascade from it.
+  Queued and sent reset emails for the account are deleted too. The address can register
+  again.
+- **Contacts are told.** In the same transaction, each accepted contact gets one
+  `relationship_notice` with reason `account_deleted`, so deletion cannot end
+  accountability silently (review H1). Because the owner row is gone by delivery time,
+  that row carries the owner's address in its payload until it is sent or dead-lettered;
+  settling removes it. This is a product choice: drop the notice to make deletion silent.
+- **The phone.** The app clears its session and forgets the local device key and
+  enrolment. Protection on the phone keeps running until it is turned off or the app is
+  uninstalled; nothing reports from it any more.
+- **Not done.** No grace period or undo, no data export, no email confirmation of the
+  deletion to the owner, and sent alert rows still hold the contact's address as before
+  (the open retention question Q-6).
+
 ## Conflict register
 
 | # | Conflict | Parties | Resolution |

@@ -656,6 +656,20 @@ class DeviceIdentityTest {
         }
 
     @Test
+    fun `forgetting after account deletion clears the key without calling the backend`() =
+        runBlocking {
+            val fixture = Fixture()
+            assertTrue(fixture.repository.enroll("Pixel") is DeviceResult.Success)
+
+            assertTrue(fixture.repository.forgetLocalIdentity() is DeviceResult.Success)
+
+            assertNull(fixture.api.lastRevokedDeviceId)
+            assertFalse(fixture.keyStore.hasKey())
+            assertNull(fixture.identityStore.read())
+            assertEquals(DeviceEnrollmentState.NotEnrolled, fixture.repository.enrollment.value)
+        }
+
+    @Test
     fun `reenrollment stops when the server revocation fails`() = runBlocking {
         val fixture = Fixture()
         assertTrue(fixture.repository.enroll("Pixel") is DeviceResult.Success)

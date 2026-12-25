@@ -54,7 +54,9 @@ design**, not transcribed requirements.
 | `POST` | `/auth/login` | Exchange credentials for access + refresh tokens |
 | `POST` | `/auth/refresh` | Rotate refresh token, issue new access token |
 | `POST` | `/auth/logout` | Revoke the presented refresh token (and family) |
-| `POST` | `/auth/password-reset` | Request and complete a reset (exact split **INFERRED**) — **not implemented** (ADR-0013) |
+| `POST` | `/auth/password-reset/request` | Email a one-time reset code (ADR-0017; the spec's single path is split in two) |
+| `POST` | `/auth/password-reset/confirm` | Set a new password with the code (ADR-0017) |
+| `POST` | `/auth/account/delete` | Delete the signed-in account (ADR-0018; not in the spec) |
 
 **Implemented in M3.** The first four paths exist under the `/api/v1` prefix. Concrete
 behaviour, since it is now a contract:
@@ -65,6 +67,9 @@ behaviour, since it is now a contract:
 | `POST /auth/login` | `{"email", "password"}` | **200** `{"access_token", "token_type": "bearer", "expires_in": 900, "refresh_token"}`; **401** with one generic message otherwise |
 | `POST /auth/refresh` | `{"refresh_token"}` | **200** same shape as login; **401** for unknown/expired/revoked tokens or an account that is not active (`invalid_token`; the family is revoked) or replayed (`token_reuse_detected`, which revokes the family) |
 | `POST /auth/logout` | `{"refresh_token"}` | **204** always, including for an unknown token |
+| `POST /auth/password-reset/request` | `{"email"}` | **202** `{"status": "accepted"}` — identical whether or not the address has an account |
+| `POST /auth/password-reset/confirm` | `{"email", "code", "new_password"}` | **204**, and every session of the account is revoked; **400** `invalid_reset_code` for any bad code; **422** `invalid_password` for a password that breaks the policy |
+| `POST /auth/account/delete` (bearer) | `{"password"}` | **204**, and the account and everything it owns are deleted; **403** `password_incorrect`; **401** if the account is already gone |
 
 Errors use the `{"error": {"code", "message"}}` envelope. Validation failures return **422**
 with field names only — never the submitted values, because the body contains a password.

@@ -41,8 +41,8 @@ Contact-token routes are accountless and must not receive an account bearer toke
 
 Do not plan UI or network calls for:
 
-- Password reset.
-- Account deletion, profile editing, or email change.
+- Profile editing or email change. (Password reset and account deletion now exist:
+  see [account-recovery-and-deletion.md](account-recovery-and-deletion.md).)
 - Contact account, contact sign-in, or contact-facing read surface.
 - Invitation resend/re-invite; remove and invite again.
 - Event read/history or transition history.
@@ -501,8 +501,7 @@ Statuses: `pending | retrying | handed_off | sent | dead`.
 | No capability field for safe search/YouTube | The client cannot honestly acknowledge these defaults; PLAN-03. |
 | No push transport | No Android FCM token registration; Activity is email delivery only. |
 | No pagination | Device/contact lists must handle unbounded accounts; delivery status is capped at 100. |
-| No password reset | Sign-in cannot offer recovery; do not invent it. |
-| No account deletion/profile edit | Settings cannot offer those actions. |
+| No profile edit or email change | Settings cannot offer those actions. Password reset and account deletion are implemented (ADR-0017, ADR-0018). |
 | No invitation resend | Remove and invite again, with a new token. |
 | No event history | Activity is delivery status, not protection history. |
 | No CORS | Native client is unaffected; browser token pages must be same-origin. |

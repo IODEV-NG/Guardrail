@@ -2,6 +2,7 @@ package com.guardrail.android
 
 import android.content.Context
 import android.os.Build
+import com.guardrail.core.data.AccountDeletionCleanup
 import com.guardrail.core.data.AuthApi
 import com.guardrail.core.data.AuthSessionManager
 import com.guardrail.core.data.AuthSessionRepository
@@ -118,6 +119,11 @@ object AppModule {
         sequenceStore = sequenceStore,
         persistenceDispatcher = persistenceDispatcher,
     )
+
+    @Provides
+    fun provideAccountDeletionCleanup(
+        manager: DeviceIdentityManager,
+    ): AccountDeletionCleanup = AccountDeletionCleanup { manager.forgetLocalIdentity() }
 
     @Provides
     fun provideHeartbeatIdentityRecovery(

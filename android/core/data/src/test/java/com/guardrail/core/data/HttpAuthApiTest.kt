@@ -148,6 +148,75 @@ class HttpAuthApiTest {
     }
 
     @Test
+    fun `password reset request sends only the email and accepts the 202 body`() = runBlocking {
+        var capturedPath = ""
+        var capturedBody = ""
+        val server = server { exchange ->
+            capturedPath = exchange.requestURI.path
+            capturedBody = exchange.requestBody.readBytes().toString(StandardCharsets.UTF_8)
+            respond(exchange, 202, """{"status":"accepted"}""")
+        }
+        try {
+            val result = api(server).requestPasswordReset("user@example.test")
+            assertEquals(ApiResult.Success(Unit), result)
+            assertEquals("/api/v1/auth/password-reset/request", capturedPath)
+            assertEquals("""{"email":"user@example.test"}""", capturedBody)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `password reset confirm sends the contract body and keeps the stable error code`() = runBlocking {
+        var capturedBody = ""
+        val server = server { exchange ->
+            capturedBody = exchange.requestBody.readBytes().toString(StandardCharsets.UTF_8)
+            respond(
+                exchange,
+                400,
+                """{"error":{"code":"invalid_reset_code","message":"That code is wrong"}}""",
+            )
+        }
+        try {
+            val result = api(server).confirmPasswordReset(
+                PasswordResetConfirmRequest("user@example.test", "12345678", "new \"pass\""),
+            )
+            val failure = result as ApiResult.Failure
+            assertEquals(400, failure.code)
+            assertEquals("invalid_reset_code", failure.errorCode)
+            assertEquals("The request was not accepted.", failure.message)
+            assertEquals(
+                """{"email":"user@example.test","code":"12345678","new_password":"new \"pass\""}""",
+                capturedBody,
+            )
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `account deletion sends the bearer token and password and needs 204`() = runBlocking {
+        var capturedPath = ""
+        var capturedAuth: String? = null
+        var capturedBody = ""
+        val server = server { exchange ->
+            capturedPath = exchange.requestURI.path
+            capturedAuth = exchange.requestHeaders.getFirst("Authorization")
+            capturedBody = exchange.requestBody.readBytes().toString(StandardCharsets.UTF_8)
+            exchange.sendResponseHeaders(204, -1)
+        }
+        try {
+            val result = api(server).deleteAccount("access-token", "secret")
+            assertEquals(ApiResult.Success(Unit), result)
+            assertEquals("/api/v1/auth/account/delete", capturedPath)
+            assertEquals("Bearer access-token", capturedAuth)
+            assertEquals("""{"password":"secret"}""", capturedBody)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
     fun `cleartext is refused unless explicitly allowed for a local backend`() = runBlocking {
         val result = HttpAuthApi("http://127.0.0.1:1", allowCleartext = false)
             .login(LoginRequest("user@example.test", "password"))
