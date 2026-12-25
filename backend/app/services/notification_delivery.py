@@ -26,6 +26,7 @@ from app.models.devices import Device
 from app.repositories.contacts import ContactRepository
 from app.repositories.devices import DeviceRepository
 from app.repositories.notifications import NotificationRepository
+from app.repositories.password_resets import PasswordResetRepository
 from app.repositories.users import UserRepository
 from app.security.contact_tokens import (
     TokenDecryptionError,
@@ -36,6 +37,7 @@ from app.security.contact_tokens import (
     token_hash,
     unsubscribe_purpose,
 )
+from app.security.reset_codes import envelope_purpose
 from app.services.email_adapter import (
     ConfigurationEmailError,
     EmailAdapter,
@@ -45,6 +47,7 @@ from app.services.email_adapter import (
 from app.services.email_templates import (
     render_alert,
     render_invitation,
+    render_password_reset,
     render_relationship_notice,
 )
 from app.services.notification_planner import contact_eligible, notice_eligible
@@ -252,6 +255,8 @@ class NotificationDeliveryService:
                 return None
             if initial.kind == "relationship_notice":
                 return await self._gate_notice(session, initial)
+            if initial.kind == "password_reset":
+                return await self._gate_reset(session, initial)
             repo = NotificationRepository(session)
             if initial.contact_id is None:
                 await repo.suppress(outbox_id=outbox_id, reason="contact_missing")
@@ -372,6 +377,16 @@ class NotificationDeliveryService:
         except ValueError:
             await repo.suppress(outbox_id=initial.id, reason="malformed")
             return None
+        if reason == "account_deleted":
+            # The owner row and the contact row are already gone; the payload
+            # carries the address the contact saw on their invitation.
+            owner_email = payload.get("owner_email")
+            if not isinstance(owner_email, str) or "@" not in owner_email:
+                await repo.suppress(outbox_id=initial.id, reason="malformed")
+                return None
+            return await self._handoff_notice(
+                session, initial, reason=reason, owner_email=owner_email
+            )
         if reason in ("device_revoked", "notifications_paused"):
             contact = await ContactRepository(session).get(contact_id, for_update=True)
             if contact is None or contact.user_id != owner_id or not notice_eligible(contact):
@@ -381,6 +396,19 @@ class NotificationDeliveryService:
         if user is None:
             await repo.suppress(outbox_id=initial.id, reason="account_inactive")
             return None
+        return await self._handoff_notice(
+            session, initial, reason=reason, owner_email=user.email
+        )
+
+    async def _handoff_notice(
+        self,
+        session: AsyncSession,
+        initial: NotificationOutbox,
+        *,
+        reason: str,
+        owner_email: str,
+    ) -> Handoff | None:
+        repo = NotificationRepository(session)
         row = (
             await session.execute(
                 select(NotificationOutbox)
@@ -392,7 +420,7 @@ class NotificationDeliveryService:
             await session.rollback()
             return None
         try:
-            subject, body = render_relationship_notice(reason=reason, owner_email=user.email)
+            subject, body = render_relationship_notice(reason=reason, owner_email=owner_email)
         except ValueError:
             await repo.suppress(outbox_id=initial.id, reason="malformed")
             return None
@@ -407,6 +435,73 @@ class NotificationDeliveryService:
             unsubscribe_url=None,
             attempt=row.attempt_count,
             class_="relationship",
+        )
+
+    async def _gate_reset(
+        self, session: AsyncSession, initial: NotificationOutbox
+    ) -> Handoff | None:
+        """Gate a password-reset email (ADR-0017).
+
+        Sent only while its code is still the account's live code: unused,
+        unexpired, not locked by failed attempts, and the account active. Lock
+        order is account -> reset row -> outbox, matching the confirm path.
+        """
+        repo = NotificationRepository(session)
+        payload = dict(initial.payload_json or {})
+        try:
+            user_id = UUID(str(payload.get("user", "")))
+            reset_id = UUID(str(payload.get("reset", "")))
+        except ValueError:
+            await repo.suppress(outbox_id=initial.id, reason="malformed")
+            return None
+        user = await UserRepository(session).get_by_id(user_id, for_update=True)
+        if user is None or user.account_status != "active":
+            await repo.suppress(outbox_id=initial.id, reason="account_inactive")
+            return None
+        reset = await PasswordResetRepository(session).get_for_user(user_id, for_update=True)
+        now = _as_utc((await session.execute(select(func.now()))).scalar_one())
+        if (
+            reset is None
+            or reset.id != reset_id
+            or reset.used_at is not None
+            or _as_utc(reset.expires_at) <= now
+            or reset.failed_attempts >= self._settings.password_reset_max_attempts
+        ):
+            await repo.suppress(outbox_id=initial.id, reason="reset_obsolete")
+            return None
+        row = (
+            await session.execute(
+                select(NotificationOutbox)
+                .where(NotificationOutbox.id == initial.id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if row is None or row.status != "retrying":
+            await session.rollback()
+            return None
+        if row.token_ciphertext is None:
+            await repo.suppress(outbox_id=initial.id, reason="reset_code_missing")
+            return None
+        try:
+            code = decrypt_token(
+                self._settings, row.token_ciphertext, purpose=envelope_purpose(reset_id)
+            )
+        except TokenDecryptionError:
+            await session.rollback()
+            raise
+        remaining = max(1, int((_as_utc(reset.expires_at) - now).total_seconds() // 60))
+        subject, body = render_password_reset(code=code, minutes=remaining)
+        handoff_token = uuid4()
+        await repo.handoff(outbox_id=initial.id, token=handoff_token)
+        return Handoff(
+            outbox_id=initial.id,
+            token=handoff_token,
+            recipient=row.recipient,
+            subject=subject,
+            body=body,
+            unsubscribe_url=None,
+            attempt=row.attempt_count,
+            class_="password_reset",
         )
 
     def _unsubscribe_token(

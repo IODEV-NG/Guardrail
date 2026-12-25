@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Uuid,
     func,
@@ -71,3 +72,32 @@ class RefreshToken(Base):
     rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reuse_detected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PasswordResetCode(Base):
+    """One outstanding password-reset code per account (ADR-0017).
+
+    The code itself is never stored: ``code_hash`` is an HMAC keyed by the
+    server, because an eight-digit code is small enough to brute-force from a
+    plain hash if the table leaked. The worker recovers the code for its one
+    email from the outbox row's encrypted envelope, which is cleared on send.
+    A new request replaces the old row; a used, expired, or locked row is dead.
+    """
+
+    __tablename__ = "password_reset_codes"
+    __table_args__ = (
+        Index("ix_password_reset_codes_user_id", "user_id", unique=True),
+        CheckConstraint("failed_attempts >= 0", name="failed_attempts_non_negative"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

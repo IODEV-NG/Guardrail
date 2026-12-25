@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,3 +49,10 @@ class UserRepository:
     async def update_password_hash(self, user: User, password_hash: str) -> None:
         user.password_hash = password_hash
         await self._session.flush()
+
+    async def delete(self, user_id: UUID) -> bool:
+        """Hard-delete an account. Every owned row cascades (ADR-0018)."""
+        result = await self._session.execute(
+            delete(User).where(User.id == user_id).execution_options(synchronize_session=False)
+        )
+        return bool(getattr(result, "rowcount", 0))

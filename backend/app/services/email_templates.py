@@ -32,6 +32,7 @@ SUBJECTS: dict[str, str] = {
     "recovery": "Guardrail protection notice",
     "invitation": "Guardrail trusted-contact invitation",
     "relationship": "Guardrail trusted-contact change",
+    "password_reset": "Your Guardrail password reset code",
 }
 
 # Relationship notices (review C1/H1). Fixed text; the only input is the
@@ -53,6 +54,11 @@ RELATIONSHIP_TEXT: dict[str, str] = {
     "contact_removed": (
         "Guardrail: {owner} removed you as a trusted contact. You will no longer "
         "receive Guardrail alerts from this account."
+    ),
+    "account_deleted": (
+        "Guardrail: {owner}, who listed you as a trusted contact, deleted their "
+        "Guardrail account. You will no longer receive Guardrail alerts from this "
+        "account."
     ),
 }
 
@@ -78,3 +84,20 @@ def render_relationship_notice(*, reason: str, owner_email: str) -> tuple[str, s
     except KeyError:
         raise ValueError("unknown_relationship_reason") from None
     return SUBJECTS["relationship"], template.format(owner=owner_email)
+
+
+def render_password_reset(*, code: str, minutes: int) -> tuple[str, str]:
+    """Fixed reset text. The code is the only input; no link is sent.
+
+    A typed code needs no web page and no deep link, and cannot be opened by a
+    mail scanner that follows links.
+    """
+    grouped = f"{code[:4]} {code[4:]}"
+    body = (
+        f"Your Guardrail password reset code is {grouped}. It works once and "
+        f"expires in {minutes} minutes. Enter it in the Guardrail app to choose a "
+        "new password.\n\n"
+        "If you did not ask to reset your password, you can ignore this email. "
+        "Your password has not changed."
+    )
+    return SUBJECTS["password_reset"], body

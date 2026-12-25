@@ -220,6 +220,10 @@ class NotificationRepository:
         if status == "dead":
             values["recipient"] = "redacted@invalid"
             values["token_ciphertext"] = None
+        if status in ("sent", "dead"):
+            # An account-deletion notice carries the deleted owner's address
+            # only until it is delivered or given up on (ADR-0018).
+            values["payload_json"] = NotificationOutbox.payload_json.op("-")("owner_email")
         if reset_attempt:
             values["attempt_count"] = NotificationOutbox.attempt_count - 1
         statement = (
@@ -247,6 +251,7 @@ class NotificationRepository:
                 handoff_started_at=None,
                 handoff_token=None,
                 token_ciphertext=None,
+                payload_json=NotificationOutbox.payload_json.op("-")("owner_email"),
             )
             .execution_options(synchronize_session=False)
         )

@@ -118,3 +118,14 @@ class RefreshTokenRepository:
         )
         result = await self._session.execute(statement)
         return int(getattr(result, "rowcount", 0) or 0)
+
+    async def revoke_all_for_user(self, user_id: UUID) -> int:
+        """Revoke every live session of an account (password reset, ADR-0017)."""
+        statement = (
+            update(RefreshToken)
+            .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=func.now())
+            .execution_options(synchronize_session=False)
+        )
+        result = await self._session.execute(statement)
+        return int(getattr(result, "rowcount", 0) or 0)

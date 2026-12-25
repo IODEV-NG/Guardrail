@@ -114,6 +114,8 @@ class NotificationOutbox(Base):
             "(kind = 'invitation' AND event_id IS NULL AND device_id IS NULL "
             "AND contact_id IS NOT NULL) OR "
             "(kind = 'relationship_notice' AND event_id IS NULL AND device_id IS NULL "
+            "AND contact_id IS NULL) OR "
+            "(kind = 'password_reset' AND event_id IS NULL AND device_id IS NULL "
             "AND contact_id IS NULL)",
             name="kind_refs",
         ),

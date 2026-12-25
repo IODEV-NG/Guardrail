@@ -27,6 +27,8 @@ from app.models.devices import Device
 from app.repositories.contacts import ContactRepository
 from app.repositories.notifications import NotificationRepository, QuotaDenied
 from app.repositories.users import UserRepository
+from app.security.contact_tokens import encrypt_token
+from app.security.reset_codes import envelope_purpose
 
 logger = get_logger(__name__)
 
@@ -256,6 +258,7 @@ class NotificationPlanner:
         reason: str,
         subject_id: UUID,
         anchor: datetime,
+        owner_email: str | None = None,
     ) -> int:
         """Tell contacts that the owner ended or reduced monitoring (review C1/H1).
 
@@ -288,6 +291,9 @@ class NotificationPlanner:
                     "reason": reason,
                     "owner": str(owner_id),
                     "contact": str(contact.id),
+                    # Only for account deletion, where the owner row is gone by
+                    # delivery time. Removed from the row once it settles.
+                    **({"owner_email": owner_email} if owner_email else {}),
                 },
             )
             if row is None:
@@ -300,6 +306,34 @@ class NotificationPlanner:
                 contact_digest=_digest(contact.id),
             )
         return enqueued
+
+    async def enqueue_password_reset(
+        self, *, user_id: UUID, email: str, reset_id: UUID, code: str, anchor: datetime
+    ) -> bool:
+        """Queue the one reset email for a code (ADR-0017).
+
+        The code travels to the worker only inside an AES-GCM envelope bound to
+        the reset row. No quota applies: requests are rate limited per account
+        and per IP before this point, and only the newest code is ever mailed.
+        """
+        key = hashlib.sha256(f"password_reset|{reset_id}".encode()).hexdigest()
+        row = await self._outbox.enqueue(
+            kind="password_reset",
+            event_id=None,
+            device_id=None,
+            contact_id=None,
+            recipient=email,
+            class_="password_reset",
+            dedup_key=key,
+            anchor=anchor,
+            token_ciphertext=encrypt_token(
+                self._settings, code, purpose=envelope_purpose(reset_id)
+            ),
+            payload_extra={"user": str(user_id), "reset": str(reset_id)},
+        )
+        if row is not None:
+            logger.info("notification.enqueued", class_="password_reset")
+        return row is not None
 
     async def _fan_out(
         self,
