@@ -1,0 +1,22 @@
+# Copy to android/release.properties (ignored by git) and fill in. Every key can
+# instead come from an environment variable: apiBaseUrl -> GUARDRAIL_API_BASE_URL,
+# storePassword -> GUARDRAIL_STORE_PASSWORD, and so on. Environment wins.
+# See docs/frontend-implementation/release-build.md.
+
+# Backend the production app talks to. Must start with https://.
+apiBaseUrl=https://api.example.com
+
+# Host names the signed policy files may be downloaded from, comma-separated.
+# Leave empty until the policy file server exists.
+policyArtifactHosts=
+
+# Raise versionCode by one for every APK you share, or phones refuse the update.
+versionCode=1
+versionName=0.1.0
+
+# Your own release key. Create it once with keytool (see the doc), keep a backup,
+# and never commit it. A path relative to android/ or an absolute path.
+storeFile=/path/outside/the/repo/guardrail-release.jks
+storePassword=
+keyAlias=guardrail
+keyPassword=

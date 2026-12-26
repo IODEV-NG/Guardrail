@@ -80,6 +80,8 @@ android/.cxx/
 android/captures/
 *.iml
 android/app/release/
+# Release settings hold keystore passwords (see android/release.properties.example)
+android/release.properties
 android/app/debug/
 
 # --- iOS -------------------------------------------------------------------

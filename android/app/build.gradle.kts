@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,29 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+// Release settings come from android/release.properties (never committed; see
+// release.properties.example) or from GUARDRAIL_* environment variables, which
+// win. Nothing secret is written into this file or into the repository.
+// See docs/frontend-implementation/release-build.md.
+val releaseProperties = Properties().apply {
+    val file = rootProject.file("release.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun releaseSetting(key: String): String? {
+    val envName = "GUARDRAIL_" + key.replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
+    return (System.getenv(envName) ?: releaseProperties.getProperty(key))
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+}
+
+val releaseApiBaseUrl: String = releaseSetting("apiBaseUrl").orEmpty().trimEnd('/')
+val releaseStoreFile: File? = releaseSetting("storeFile")?.let { rootProject.file(it) }
+val releaseSigningReady: Boolean = releaseStoreFile != null &&
+    releaseSetting("storePassword") != null &&
+    releaseSetting("keyAlias") != null &&
+    releaseSetting("keyPassword") != null
 
 android {
     namespace = "com.guardrail.android"
@@ -14,8 +39,8 @@ android {
         applicationId = "com.guardrail.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseSetting("versionCode")?.toInt() ?: 1
+        versionName = releaseSetting("versionName") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -38,10 +63,25 @@ android {
         }
         create("production") {
             dimension = "environment"
-            buildConfigField("String", "API_BASE_URL", "\"\"")
-            // No backend contract is wired in M1. The production flavor must not
-            // render development fixtures, so it fails closed to a build notice.
+            // Empty unless release.properties or GUARDRAIL_API_BASE_URL sets it.
+            // An empty URL fails closed: the app shows a build notice, never
+            // development fixtures. A release build refuses to start without it.
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
             buildConfigField("boolean", "DEMO_MODE", "false")
+        }
+    }
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseSetting("storePassword")
+                keyAlias = releaseSetting("keyAlias")
+                keyPassword = releaseSetting("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
     }
 
@@ -50,6 +90,11 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            // Shrinking stays off until a minified build has been tested on a
+            // phone (Hilt, Compose and the VPN service need keep rules checked).
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(
@@ -78,6 +123,32 @@ android {
 
     testOptions {
         animationsDisabled = true
+    }
+}
+
+// A production release is the APK people install, so it must point at a real
+// HTTPS backend and carry the owner's signature. Fail before building instead
+// of producing an APK that cannot connect or cannot be updated later.
+// `preProductionReleaseBuild` runs first for both the APK and the bundle.
+tasks.configureEach {
+    if (name == "preProductionReleaseBuild") {
+        doFirst {
+            if (!releaseApiBaseUrl.startsWith("https://")) {
+                throw GradleException(
+                    "Set apiBaseUrl (an https:// address) in android/release.properties " +
+                        "or GUARDRAIL_API_BASE_URL before building a production release.",
+                )
+            }
+            if (!releaseSigningReady) {
+                throw GradleException(
+                    "Set storeFile, storePassword, keyAlias and keyPassword in " +
+                        "android/release.properties (or GUARDRAIL_* variables) to sign the release.",
+                )
+            }
+            if (releaseStoreFile?.isFile != true) {
+                throw GradleException("The release keystore named by storeFile does not exist.")
+            }
+        }
     }
 }
 

@@ -19,7 +19,8 @@ import java.io.IOException
  * Production swap points (nothing else changes):
  * - [KEYRING_ASSET]: the public keyring shipped in the app. Without it the
  *   service runs exactly as before: no blocking and `policyVerified = false`.
- * - [ARTIFACT_HOSTS]: the CDN host(s) policy files may be fetched from.
+ * - [ARTIFACT_HOSTS]: the CDN host(s) policy files may be fetched from, set at
+ *   build time by `policyArtifactHosts` (docs/frontend-implementation/release-build.md).
  *
  * Only the last known good policy is loaded here. New policies are fetched on
  * a schedule by `PolicyUpdater` (`:core:data`), which the VPN service starts
@@ -28,7 +29,12 @@ import java.io.IOException
 internal object PolicyHost {
     private const val TAG = "GuardrailPolicy"
     const val KEYRING_ASSET = "policy/keyring.json"
-    val ARTIFACT_HOSTS: Set<String> = emptySet()
+    /** From `policyArtifactHosts` in `android/release.properties`; empty by default. */
+    val ARTIFACT_HOSTS: Set<String> = BuildConfig.POLICY_ARTIFACT_HOSTS
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .toSet()
 
     /** Blocking file I/O and signature checks: call off the main thread. */
     fun create(context: Context): PolicyRuntime? {
