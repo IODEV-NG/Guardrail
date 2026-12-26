@@ -11,6 +11,12 @@ interface AuthActions {
     fun clearSignedOutNotice() = Unit
     fun continueToSignIn() = Unit
     fun returnToWelcome() = Unit
+    fun requestPasswordReset(email: String) = Unit
+    fun confirmPasswordReset(code: String, newPassword: String) = Unit
+    fun restartPasswordReset() = Unit
+    fun consumePasswordResetCompleted() = Unit
+    fun deleteAccount(password: String) = Unit
+    fun clearAccountDeletionError() = Unit
 }
 
 object NoOpAuthActions : AuthActions

@@ -96,6 +96,18 @@ interface DeviceIdentityManager {
     suspend fun listDevices(): DeviceResult<List<Device>>
     suspend fun deviceDetail(deviceId: String): DeviceResult<Device>
     suspend fun revokeDevice(deviceId: String): DeviceResult<Unit>
+
+    /**
+     * Forgets this phone's enrolment and deletes its device key, without calling
+     * the backend. Only for after the account was deleted, when the server copy
+     * of the device is already gone.
+     */
+    suspend fun forgetLocalIdentity(): DeviceResult<Unit> = DeviceResult.Success(Unit)
+}
+
+/** Work the app does on this phone once the account was deleted on the server. */
+fun interface AccountDeletionCleanup {
+    suspend fun afterAccountDeleted()
 }
 
 class DeviceIdentityRepository(
@@ -403,6 +415,23 @@ class DeviceIdentityRepository(
         mutableEnrollment.value = DeviceEnrollmentState.Revoked(deviceId)
         }
     }
+
+    override suspend fun forgetLocalIdentity(): DeviceResult<Unit> =
+        withContext(persistenceDispatcher) {
+            mutex.withLock {
+                try {
+                    if (keyStore.hasKey()) keyStore.deleteKey()
+                    identityStore.clear()
+                } catch (exception: DeviceKeyException) {
+                    mutableEnrollment.value = DeviceEnrollmentState.KeyInvalidated
+                    return@withLock failure(DeviceFailureKind.KEY_INVALIDATED)
+                } catch (exception: DeviceIdentityStorageException) {
+                    return@withLock storageFailure()
+                }
+                mutableEnrollment.value = DeviceEnrollmentState.NotEnrolled
+                DeviceResult.Success(Unit)
+            }
+        }
 
     override suspend fun markKeyInvalidated() = mutex.withLock {
         mutableEnrollment.value = DeviceEnrollmentState.KeyInvalidated

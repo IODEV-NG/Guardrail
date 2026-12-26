@@ -118,7 +118,33 @@ interface AuthApi {
 
     /** Returns success only for the contract's confirmed `204 No Content`. */
     suspend fun logout(refreshToken: String): ApiResult<Unit>
+
+    /**
+     * `POST /auth/password-reset/request`: always `202`, whether or not the
+     * address has an account. Defaults keep older fakes compiling.
+     */
+    suspend fun requestPasswordReset(email: String): ApiResult<Unit> = unsupported()
+
+    /** `POST /auth/password-reset/confirm`: `204`, or `400 invalid_reset_code`. */
+    suspend fun confirmPasswordReset(request: PasswordResetConfirmRequest): ApiResult<Unit> =
+        unsupported()
+
+    /** `POST /auth/account/delete`: `204`, or `403 password_incorrect`. */
+    suspend fun deleteAccount(accessToken: String, password: String): ApiResult<Unit> =
+        unsupported()
 }
+
+data class PasswordResetConfirmRequest(
+    val email: String,
+    val code: String,
+    val newPassword: String,
+)
+
+private fun unsupported(): ApiResult.Failure = ApiResult.Failure(
+    code = 0,
+    message = "This build does not support that request.",
+    errorCode = "backend_not_configured",
+)
 
 interface DeviceApi {
     suspend fun register(

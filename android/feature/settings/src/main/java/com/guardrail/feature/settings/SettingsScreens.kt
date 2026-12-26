@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import com.guardrail.core.designsystem.GuardrailCard
 import com.guardrail.core.designsystem.GuardrailColors
 import com.guardrail.core.designsystem.GuardrailConfirmDialog
 import com.guardrail.core.designsystem.GuardrailDivider
+import com.guardrail.core.designsystem.GuardrailPasswordField
 import com.guardrail.core.designsystem.GuardrailScreen
 import com.guardrail.core.designsystem.GuardrailSecondaryButton
 import com.guardrail.core.designsystem.GuardrailTextButton
@@ -226,8 +228,13 @@ fun AccountScreen(
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    onDeleteAccount: (password: String) -> Unit = {},
+    deleting: Boolean = false,
+    deleteError: String? = null,
+    onDismissDeleteError: () -> Unit = {},
 ) {
     var showSignOut by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
     GuardrailScreen(title = "Your account", onBack = onBack, modifier = modifier) {
         Text(
             email ?: "Email unavailable on this device",
@@ -248,17 +255,93 @@ fun AccountScreen(
             )
         }
         Spacer(Modifier.height(12.dp))
-        GuardrailBanner(
-            title = "Account changes are unavailable",
-            body = "Password change, password reset, and account deletion have no backend contract. No fake action is shown.",
-            tone = BannerTone.Info,
-        )
+        GuardrailCard {
+            Text("Password", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "To change your password, sign out and choose “Forgot password?” on the sign-in screen. We’ll email you a code.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(20.dp))
         GuardrailSecondaryButton(text = "Sign out", onClick = { showSignOut = true })
+        Spacer(Modifier.height(28.dp))
+        GuardrailCard {
+            Text("Delete account", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Deletes your account and everything in it at once: your devices and their history, your protection settings, and your trusted contacts. Contacts who accepted your invitation get one email saying the account was deleted. This can’t be undone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            GuardrailTextButton(
+                text = "Delete account…",
+                onClick = { showDelete = true },
+                enabled = email != null,
+            )
+        }
     }
     if (showSignOut) {
         SignOutDialog(onDismiss = { showSignOut = false }, onSignOut = onSignOut)
     }
+    if (showDelete) {
+        DeleteAccountDialog(
+            deleting = deleting,
+            error = deleteError,
+            onDelete = onDeleteAccount,
+            onDismiss = {
+                showDelete = false
+                onDismissDeleteError()
+            },
+        )
+    }
+}
+
+@Composable
+private fun DeleteAccountDialog(
+    deleting: Boolean,
+    error: String?,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!deleting) onDismiss() },
+        title = { Text("Delete your Guardrail account?") },
+        text = {
+            Column {
+                Text(
+                    "Enter your password to confirm. Protection on this phone keeps running until you turn it off or uninstall Guardrail, but nobody will receive reports from it.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                GuardrailPasswordField(
+                    value = password,
+                    onValueChange = { password = it },
+                    error = error,
+                    enabled = !deleting,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onDelete(password) },
+                enabled = !deleting && password.isNotEmpty(),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+            ) {
+                Text(if (deleting) "Deleting…" else "Delete account")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !deleting) {
+                Text("Cancel")
+            }
+        },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
 }
 
 @Composable

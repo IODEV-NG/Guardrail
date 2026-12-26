@@ -22,6 +22,8 @@ TOKEN_REUSE_DETECTED = "token_reuse_detected"
 RATE_LIMITED = "rate_limited"
 VALIDATION_FAILED = "validation_error"
 INVALID_PASSWORD = "invalid_password"
+INVALID_RESET_CODE = "invalid_reset_code"
+PASSWORD_INCORRECT = "password_incorrect"
 
 GENERIC_LOGIN_MESSAGE = "Invalid email or password."
 

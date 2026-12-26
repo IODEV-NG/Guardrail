@@ -2,6 +2,7 @@ package com.guardrail.android
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.guardrail.core.data.AccountDeletionCleanup
 import com.guardrail.core.data.AuthFailure
 import com.guardrail.core.data.AuthFailureKind
 import com.guardrail.core.data.AuthResult
@@ -28,6 +29,23 @@ sealed interface AuthFormState {
     data class Registered(val email: String) : AuthFormState
 }
 
+/**
+ * [codeSentTo] is null on the email step and holds the address once a code was
+ * requested. [completedEmail] is set once the new password was saved, so the UI
+ * can open sign-in with the address filled in.
+ */
+data class PasswordResetUiState(
+    val codeSentTo: String? = null,
+    val submitting: Boolean = false,
+    val error: String? = null,
+    val completedEmail: String? = null,
+)
+
+data class AccountDeletionUiState(
+    val submitting: Boolean = false,
+    val error: String? = null,
+)
+
 data class AuthUiState(
     val session: AuthSessionState = AuthSessionState.Restoring,
     val registration: AuthFormState = AuthFormState.Idle,
@@ -35,6 +53,8 @@ data class AuthUiState(
     val logoutInProgress: Boolean = false,
     val signedOutNotice: String? = null,
     val startAtSignIn: Boolean = false,
+    val passwordReset: PasswordResetUiState = PasswordResetUiState(),
+    val accountDeletion: AccountDeletionUiState = AccountDeletionUiState(),
 )
 
 /**
@@ -47,6 +67,7 @@ data class AuthUiState(
 class AuthViewModel @Inject constructor(
     private val repository: AuthSessionManager,
     dispatcher: CoroutineDispatcher,
+    private val deletionCleanup: AccountDeletionCleanup = AccountDeletionCleanup {},
 ) : ViewModel(), AuthActions {
 
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -153,6 +174,92 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    override fun requestPasswordReset(email: String) {
+        if (mutableUi.value.passwordReset.submitting) return
+        val normalised = email.trim().lowercase()
+        scope.launch {
+            mutableUi.update {
+                it.copy(passwordReset = it.passwordReset.copy(submitting = true, error = null))
+            }
+            val result = safely { repository.requestPasswordReset(normalised) }
+            mutableUi.update {
+                it.copy(
+                    passwordReset = when (result) {
+                        is AuthResult.Success -> PasswordResetUiState(codeSentTo = normalised)
+                        is AuthResult.Failure -> it.passwordReset.copy(
+                            submitting = false,
+                            error = result.failure.userMessage(),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    override fun confirmPasswordReset(code: String, newPassword: String) {
+        val current = mutableUi.value.passwordReset
+        val email = current.codeSentTo ?: return
+        if (current.submitting) return
+        scope.launch {
+            mutableUi.update {
+                it.copy(passwordReset = it.passwordReset.copy(submitting = true, error = null))
+            }
+            val result = safely { repository.confirmPasswordReset(email, code, newPassword) }
+            mutableUi.update {
+                it.copy(
+                    passwordReset = when (result) {
+                        is AuthResult.Success -> PasswordResetUiState(completedEmail = email)
+                        is AuthResult.Failure -> it.passwordReset.copy(
+                            submitting = false,
+                            error = result.failure.userMessage(),
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    override fun restartPasswordReset() {
+        mutableUi.update { it.copy(passwordReset = PasswordResetUiState()) }
+    }
+
+    override fun consumePasswordResetCompleted() {
+        mutableUi.update { it.copy(passwordReset = PasswordResetUiState()) }
+    }
+
+    override fun deleteAccount(password: String) {
+        if (mutableUi.value.accountDeletion.submitting) return
+        scope.launch {
+            mutableUi.update {
+                it.copy(accountDeletion = AccountDeletionUiState(submitting = true))
+            }
+            when (val result = safely { repository.deleteAccount(password) }) {
+                is AuthResult.Success -> {
+                    // The server copy of this phone is gone with the account.
+                    runCatching { deletionCleanup.afterAccountDeleted() }
+                    mutableUi.update {
+                        it.copy(
+                            accountDeletion = AccountDeletionUiState(),
+                            signedOutNotice = "Your Guardrail account was deleted.",
+                            startAtSignIn = false,
+                        )
+                    }
+                }
+                is AuthResult.Failure -> mutableUi.update {
+                    it.copy(
+                        accountDeletion = AccountDeletionUiState(
+                            error = result.failure.userMessage(),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    override fun clearAccountDeletionError() {
+        mutableUi.update { it.copy(accountDeletion = AccountDeletionUiState()) }
+    }
+
     override fun onCleared() {
         scope.cancel()
         super.onCleared()
@@ -199,6 +306,9 @@ class AuthViewModel @Inject constructor(
             "Guardrail couldn’t store the session securely on this phone."
         AuthFailureKind.CONFIGURATION ->
             "This build is not configured with a working backend."
+        AuthFailureKind.INVALID_RESET_CODE ->
+            "That code is wrong or has expired. Use the newest email, or send a new code."
+        AuthFailureKind.WRONG_PASSWORD -> "That password isn’t correct."
         AuthFailureKind.INVALID_RESPONSE, AuthFailureKind.SERVER, AuthFailureKind.SUPERSEDED ->
             "Guardrail couldn’t complete that request. Try again."
     }

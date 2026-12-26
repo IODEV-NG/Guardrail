@@ -22,6 +22,12 @@ enum class AuthFailureKind {
     CONFIGURATION,
     SERVER,
     SUPERSEDED,
+
+    /** Password reset: the code is wrong, used, expired, or locked. */
+    INVALID_RESET_CODE,
+
+    /** Account deletion: the re-entered password did not match. */
+    WRONG_PASSWORD,
 }
 
 data class AuthFailure(
@@ -80,6 +86,27 @@ interface AuthSessionManager {
 
     /** Moves a terminal interruption to SignedOut without creating credentials. */
     suspend fun acknowledgeSessionEnd()
+
+    /**
+     * Asks the backend to email a reset code. Success says only that the request
+     * was accepted: the backend never reveals whether the address has an account.
+     */
+    suspend fun requestPasswordReset(email: String): AuthResult =
+        AuthResult.Failure(AuthFailure(AuthFailureKind.CONFIGURATION))
+
+    /**
+     * Sets a new password with the emailed code. It never signs in: the backend
+     * ends every session, so the person signs in with the new password next.
+     */
+    suspend fun confirmPasswordReset(email: String, code: String, newPassword: String): AuthResult =
+        AuthResult.Failure(AuthFailure(AuthFailureKind.CONFIGURATION))
+
+    /**
+     * Deletes the signed-in account after re-checking [password]. On success the
+     * local session is cleared and the state becomes [AuthSessionState.SignedOut].
+     */
+    suspend fun deleteAccount(password: String): AuthResult =
+        AuthResult.Failure(AuthFailure(AuthFailureKind.CONFIGURATION))
 
     /**
      * Runs one authorized request. A 401 triggers at most one shared refresh and
@@ -245,6 +272,60 @@ class AuthSessionRepository(
             serverRevoked = serverRevoked,
             hadSession = true,
         )
+    }
+
+    override suspend fun requestPasswordReset(email: String): AuthResult =
+        when (val result = api.requestPasswordReset(email.trim().lowercase())) {
+            is ApiResult.Success -> AuthResult.Success
+            is ApiResult.Failure -> AuthResult.Failure(result.toAuthFailure())
+        }
+
+    override suspend fun confirmPasswordReset(
+        email: String,
+        code: String,
+        newPassword: String,
+    ): AuthResult {
+        val request = PasswordResetConfirmRequest(
+            email = email.trim().lowercase(),
+            code = code.trim(),
+            newPassword = newPassword,
+        )
+        return when (val result = api.confirmPasswordReset(request)) {
+            is ApiResult.Success -> {
+                // Every server session of the account is now revoked. If this
+                // phone held one, drop it rather than wait for a refresh to fail.
+                if (mutableState.value is AuthSessionState.SignedIn) {
+                    terminate(SessionEndReason.EXPIRED_OR_REVOKED)
+                }
+                AuthResult.Success
+            }
+            is ApiResult.Failure -> AuthResult.Failure(result.toAuthFailure())
+        }
+    }
+
+    override suspend fun deleteAccount(password: String): AuthResult {
+        if (mutableState.value !is AuthSessionState.SignedIn) {
+            return AuthResult.Failure(AuthFailure(AuthFailureKind.SESSION_INVALID))
+        }
+        val result = authorized { token -> api.deleteAccount(token, password) }
+        if (result is ApiResult.Failure) {
+            // A 401 here means the session itself is gone (refresh already
+            // failed), not a wrong password, which the backend answers with 403.
+            val failure = if (result.code == 401) {
+                AuthFailure(AuthFailureKind.SESSION_INVALID)
+            } else {
+                result.toAuthFailure()
+            }
+            return AuthResult.Failure(failure)
+        }
+
+        credentialMutex.withLock {
+            credentialEpoch += 1
+            clearMemory()
+            val cleared = clearCredentials()
+            mutableState.value = if (cleared) AuthSessionState.SignedOut else AuthSessionState.Blocked
+        }
+        return AuthResult.Success
     }
 
     override suspend fun acknowledgeSessionEnd() {
@@ -474,6 +555,8 @@ class AuthSessionRepository(
 
     private fun ApiResult.Failure.toAuthFailure(): AuthFailure {
         val kind = when {
+            code == 400 && errorCode == "invalid_reset_code" -> AuthFailureKind.INVALID_RESET_CODE
+            code == 403 && errorCode == "password_incorrect" -> AuthFailureKind.WRONG_PASSWORD
             code == 401 && errorCode == "token_reuse_detected" -> AuthFailureKind.SESSION_REUSE
             code == 401 -> AuthFailureKind.INVALID_CREDENTIALS
             code == 403 && errorCode == "account_disabled" -> AuthFailureKind.ACCOUNT_DISABLED

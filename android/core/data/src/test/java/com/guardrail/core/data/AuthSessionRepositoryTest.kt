@@ -353,6 +353,77 @@ class AuthSessionRepositoryTest {
         assertNull(store.readSession())
     }
 
+    @Test
+    fun `account deletion clears the stored session and signs out`() = runBlocking {
+        val api = FakeAuthApi()
+        val store = InMemorySessionStore()
+        val repository = repository(api, store)
+        repository.login("user@example.test", "password")
+
+        val result = repository.deleteAccount("password")
+
+        assertEquals(AuthResult.Success, result)
+        assertEquals(AuthSessionState.SignedOut, repository.state.value)
+        assertNull(store.readSession())
+        assertEquals(listOf("access-login" to "password"), api.deleteCalls)
+    }
+
+    @Test
+    fun `wrong password on deletion keeps the session`() = runBlocking {
+        val api = FakeAuthApi().apply {
+            deleteResult = ApiResult.Failure(403, "The request was not accepted.", "password_incorrect")
+        }
+        val store = InMemorySessionStore()
+        val repository = repository(api, store)
+        repository.login("user@example.test", "password")
+
+        val result = repository.deleteAccount("wrong")
+
+        assertEquals(AuthFailureKind.WRONG_PASSWORD, (result as AuthResult.Failure).failure.kind)
+        assertEquals(AuthSessionState.SignedIn("user@example.test"), repository.state.value)
+        assertTrue(store.readSession() != null)
+        assertEquals(0, api.refreshCount.get())
+    }
+
+    @Test
+    fun `deletion needs a signed-in session`() = runBlocking {
+        val api = FakeAuthApi()
+        val repository = repository(api, InMemorySessionStore())
+
+        val result = repository.deleteAccount("password")
+
+        assertEquals(AuthFailureKind.SESSION_INVALID, (result as AuthResult.Failure).failure.kind)
+        assertTrue(api.deleteCalls.isEmpty())
+    }
+
+    @Test
+    fun `password reset normalises the email and maps a bad code`() = runBlocking {
+        val api = FakeAuthApi().apply {
+            confirmResult = ApiResult.Failure(400, "The request was not accepted.", "invalid_reset_code")
+        }
+        val repository = repository(api, InMemorySessionStore())
+
+        assertEquals(AuthResult.Success, repository.requestPasswordReset(" User@Example.Test "))
+        val result = repository.confirmPasswordReset(" User@Example.Test ", "12345678", "new-password-1")
+
+        assertEquals(listOf("user@example.test"), api.resetRequests)
+        assertEquals("user@example.test", api.confirmRequests.single().email)
+        assertEquals(AuthFailureKind.INVALID_RESET_CODE, (result as AuthResult.Failure).failure.kind)
+    }
+
+    @Test
+    fun `successful password reset never signs in`() = runBlocking {
+        val api = FakeAuthApi()
+        val store = InMemorySessionStore()
+        val repository = repository(api, store)
+
+        val result = repository.confirmPasswordReset("user@example.test", "12345678", "new-password-1")
+
+        assertEquals(AuthResult.Success, result)
+        assertNull(store.readSession())
+        assertFalse(repository.state.value is AuthSessionState.SignedIn)
+    }
+
     private fun repository(api: AuthApi, store: SessionStore) =
         AuthSessionRepository(api, store, MutableClock(Instant.parse("2026-11-16T12:00:00Z")))
 
@@ -387,6 +458,27 @@ class AuthSessionRepositoryTest {
         override suspend fun logout(refreshToken: String): ApiResult<Unit> {
             logoutCount.incrementAndGet()
             return logoutResult
+        }
+
+        val resetRequests = mutableListOf<String>()
+        val confirmRequests = mutableListOf<PasswordResetConfirmRequest>()
+        var confirmResult: ApiResult<Unit> = ApiResult.Success(Unit)
+        val deleteCalls = mutableListOf<Pair<String, String>>()
+        var deleteResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+        override suspend fun requestPasswordReset(email: String): ApiResult<Unit> {
+            resetRequests += email
+            return ApiResult.Success(Unit)
+        }
+
+        override suspend fun confirmPasswordReset(request: PasswordResetConfirmRequest): ApiResult<Unit> {
+            confirmRequests += request
+            return confirmResult
+        }
+
+        override suspend fun deleteAccount(accessToken: String, password: String): ApiResult<Unit> {
+            deleteCalls += accessToken to password
+            return deleteResult
         }
 
         fun rotateWith(access: String, refresh: String): ApiResult<TokenPairResponse> =

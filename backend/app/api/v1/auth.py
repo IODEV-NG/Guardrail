@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.dependencies import get_auth_service
+from app.dependencies import get_auth_service, get_current_user
 from app.schemas.auth import (
     AcceptedResponse,
+    AccountDeleteRequest,
     LoginRequest,
     LogoutRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
     RefreshRequest,
     RegisterRequest,
     TokenPairResponse,
@@ -102,4 +106,66 @@ async def logout(
     service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> Response:
     await service.logout(refresh_token=payload.refresh_token)
+    return Response(status_code=204)
+
+
+@router.post(
+    "/password-reset/request",
+    status_code=202,
+    response_model=AcceptedResponse,
+    summary="Email a one-time password reset code",
+    description=(
+        "Always answers 202 with the same body: the response must not disclose "
+        "whether the address has an account. Only the newest code works."
+    ),
+)
+async def request_password_reset(
+    payload: PasswordResetRequest,
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AcceptedResponse:
+    await service.request_password_reset(email=payload.email, client_ip=_client_ip(request))
+    return AcceptedResponse()
+
+
+@router.post(
+    "/password-reset/confirm",
+    status_code=204,
+    summary="Set a new password with the emailed code",
+    description=(
+        "204 on success, and every session of the account is revoked. Any wrong, "
+        "used, expired, or locked code answers 400 `invalid_reset_code`."
+    ),
+)
+async def confirm_password_reset(
+    payload: PasswordResetConfirmRequest,
+    request: Request,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> Response:
+    await service.confirm_password_reset(
+        email=payload.email,
+        code=payload.code,
+        new_password=payload.new_password,
+        client_ip=_client_ip(request),
+    )
+    return Response(status_code=204)
+
+
+@router.post(
+    "/account/delete",
+    status_code=204,
+    summary="Delete the signed-in account and everything it owns",
+    description=(
+        "Needs a bearer token and the current password. Devices, sessions, "
+        "policies, events, and trusted contacts are deleted at once; accepted "
+        "contacts receive one notice. A wrong password answers 403 "
+        "`password_incorrect`, not 401, so clients do not treat it as a lost session."
+    ),
+)
+async def delete_account(
+    payload: AccountDeleteRequest,
+    user_id: Annotated[UUID, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> Response:
+    await service.delete_account(user_id=user_id, password=payload.password)
     return Response(status_code=204)

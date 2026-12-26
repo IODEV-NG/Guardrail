@@ -1,7 +1,7 @@
 package com.guardrail.core.data
 
 /**
- * Dependency-free implementation of the four implemented auth routes.
+ * Dependency-free implementation of the auth routes.
  *
  * Transport and redaction rules live in [HttpApiClient]. This class only owns
  * auth request shapes and strict response parsing.
@@ -56,6 +56,35 @@ class HttpAuthApi(
             method = "POST",
             path = "/api/v1/auth/logout",
             body = """{"refresh_token":${Json.encodeString(refreshToken)}}""",
+            expectedStatuses = setOf(204),
+        ) { Unit }
+
+    override suspend fun requestPasswordReset(email: String): ApiResult<Unit> =
+        client.request(
+            method = "POST",
+            path = "/api/v1/auth/password-reset/request",
+            body = """{"email":${Json.encodeString(email)}}""",
+            expectedStatuses = setOf(202),
+        ) { json ->
+            val status = json.asObject("response").string("status")
+            if (status != "accepted") throw JsonParseException("Unexpected reset status")
+            Unit
+        }
+
+    override suspend fun confirmPasswordReset(request: PasswordResetConfirmRequest): ApiResult<Unit> =
+        client.request(
+            method = "POST",
+            path = "/api/v1/auth/password-reset/confirm",
+            body = """{"email":${Json.encodeString(request.email)},"code":${Json.encodeString(request.code)},"new_password":${Json.encodeString(request.newPassword)}}""",
+            expectedStatuses = setOf(204),
+        ) { Unit }
+
+    override suspend fun deleteAccount(accessToken: String, password: String): ApiResult<Unit> =
+        client.request(
+            method = "POST",
+            path = "/api/v1/auth/account/delete",
+            body = """{"password":${Json.encodeString(password)}}""",
+            bearerToken = accessToken,
             expectedStatuses = setOf(204),
         ) { Unit }
 

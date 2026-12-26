@@ -57,6 +57,7 @@ import com.guardrail.feature.auth.AuthBlockedScreen
 import com.guardrail.feature.auth.AuthLoadingScreen
 import com.guardrail.feature.auth.AuthRestoreUnavailableScreen
 import com.guardrail.feature.auth.CreateAccountScreen
+import com.guardrail.feature.auth.ForgotPasswordScreen
 import com.guardrail.feature.auth.SessionInterruptedKind
 import com.guardrail.feature.auth.SessionInterruptedScreen
 import com.guardrail.feature.auth.SignInScreen
@@ -89,6 +90,7 @@ object GuardrailRoutes {
     const val WELCOME = "welcome"
     const val CREATE_ACCOUNT = "create-account"
     const val SIGN_IN = "sign-in?notice={notice}&email={email}"
+    const val FORGOT_PASSWORD = "forgot-password?email={email}"
     const val AUTH_LOADING = "auth-loading"
     const val AUTH_RESTORE_UNAVAILABLE = "auth-restore-unavailable"
     const val AUTH_BLOCKED = "auth-blocked"
@@ -125,6 +127,9 @@ object GuardrailRoutes {
         }
         return if (query.isEmpty()) "sign-in" else "sign-in?${query.joinToString("&")}"
     }
+
+    fun forgotPassword(email: String?): String =
+        if (email.isNullOrBlank()) "forgot-password" else "forgot-password?email=${Uri.encode(email)}"
 
     fun contactDetail(id: String) = "contact-detail/${Uri.encode(id)}"
     fun deviceDetail(id: String) = "device-detail/${Uri.encode(id)}"
@@ -234,6 +239,20 @@ fun GuardrailApp(
             authActions.consumeRegistration()
         }
 
+        LaunchedEffect(authState.passwordReset.completedEmail) {
+            val email = authState.passwordReset.completedEmail ?: return@LaunchedEffect
+            navController.navigate(
+                GuardrailRoutes.signIn(
+                    notice = "Password changed. Sign in with your new password.",
+                    email = email,
+                ),
+            ) {
+                popUpTo(GuardrailRoutes.FORGOT_PASSWORD) { inclusive = true }
+                launchSingleTop = true
+            }
+            authActions.consumePasswordResetCompleted()
+        }
+
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
@@ -324,10 +343,39 @@ fun GuardrailApp(
                         onBack = { navController.popBackStack() },
                         onSignIn = authActions::signIn,
                         onCreateAccount = { navController.navigate(GuardrailRoutes.CREATE_ACCOUNT) },
+                        onForgotPassword = { typed ->
+                            authActions.clearLoginError()
+                            authActions.restartPasswordReset()
+                            navController.navigate(GuardrailRoutes.forgotPassword(typed))
+                        },
                         initialEmail = entry.arguments?.getString("email").orEmpty(),
                         notice = entry.arguments?.getString("notice"),
                         submitting = authState.login == AuthFormState.Submitting,
                         formError = (authState.login as? AuthFormState.Failed)?.message,
+                    )
+                }
+                composable(
+                    route = GuardrailRoutes.FORGOT_PASSWORD,
+                    arguments = listOf(
+                        navArgument("email") {
+                            type = NavType.StringType
+                            defaultValue = null
+                            nullable = true
+                        },
+                    ),
+                ) { entry ->
+                    ForgotPasswordScreen(
+                        onBack = {
+                            authActions.restartPasswordReset()
+                            navController.popBackStack()
+                        },
+                        onRequestCode = authActions::requestPasswordReset,
+                        onSetPassword = authActions::confirmPasswordReset,
+                        onUseDifferentEmail = authActions::restartPasswordReset,
+                        initialEmail = entry.arguments?.getString("email").orEmpty(),
+                        codeSentTo = authState.passwordReset.codeSentTo,
+                        submitting = authState.passwordReset.submitting,
+                        formError = authState.passwordReset.error,
                     )
                 }
                 composable(GuardrailRoutes.SESSION_INTERRUPTED) {
@@ -598,6 +646,10 @@ fun GuardrailApp(
                         email = (authState.session as? AuthSessionState.SignedIn)?.email,
                         onBack = { navController.popBackStack() },
                         onSignOut = authActions::logout,
+                        onDeleteAccount = authActions::deleteAccount,
+                        deleting = authState.accountDeletion.submitting,
+                        deleteError = authState.accountDeletion.error,
+                        onDismissDeleteError = authActions::clearAccountDeletionError,
                     )
                 }
                 composable(GuardrailRoutes.DEVICES) {

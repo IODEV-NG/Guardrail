@@ -211,6 +211,7 @@ fun SignInScreen(
     onBack: () -> Unit,
     onSignIn: (String, String) -> Unit,
     onCreateAccount: () -> Unit,
+    onForgotPassword: (String) -> Unit = {},
     initialEmail: String = "",
     notice: String? = null,
     submitting: Boolean = false,
@@ -265,15 +266,139 @@ fun SignInScreen(
             },
         )
         GuardrailTextButton(
+            text = "Forgot password?",
+            onClick = { onForgotPassword(email.trim()) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        GuardrailTextButton(
             text = "Create an account",
             onClick = onCreateAccount,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Text(
-            "Guardrail will ask you to sign in again if a session is reused. There is no password-reset flow in this foundation build.",
+            "Guardrail will ask you to sign in again if a session is reused.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * Password reset in two steps on one screen. [codeSentTo] is null until a code
+ * was requested; then the screen asks for the code and the new password. The
+ * backend never says whether the address has an account, so neither does this.
+ */
+@Composable
+fun ForgotPasswordScreen(
+    onBack: () -> Unit,
+    onRequestCode: (String) -> Unit,
+    onSetPassword: (code: String, newPassword: String) -> Unit,
+    onUseDifferentEmail: () -> Unit,
+    initialEmail: String = "",
+    codeSentTo: String? = null,
+    submitting: Boolean = false,
+    formError: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    var email by rememberSaveable { mutableStateOf(initialEmail) }
+    var code by rememberSaveable { mutableStateOf("") }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+
+    GuardrailScreen(
+        title = "Reset password",
+        onBack = onBack,
+        modifier = modifier,
+    ) {
+        if (formError != null) {
+            GuardrailBanner(title = formError, tone = BannerTone.Error)
+            Spacer(Modifier.height(16.dp))
+        }
+        if (codeSentTo == null) {
+            Text(
+                "Enter the email you sign in with. If it has a Guardrail account, we’ll email it an 8-digit code.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+            GuardrailTextField(
+                value = email,
+                onValueChange = { email = it; error = null },
+                label = "Email",
+                error = error,
+            )
+            Spacer(Modifier.height(20.dp))
+            GuardrailPrimaryButton(
+                text = if (submitting) "Sending code…" else "Send code",
+                enabled = email.isNotBlank(),
+                loading = submitting,
+                onClick = {
+                    if (!email.contains("@")) {
+                        error = "Enter a valid email."
+                    } else {
+                        onRequestCode(email.trim())
+                    }
+                },
+            )
+        } else {
+            Text(
+                "If $codeSentTo has a Guardrail account, a code is on its way. It works once and expires in 30 minutes.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+            GuardrailTextField(
+                value = code,
+                onValueChange = { value ->
+                    code = value.filter { it.isDigit() || it == ' ' || it == '-' }.take(12)
+                    error = null
+                },
+                label = "8-digit code",
+                error = error,
+            )
+            Spacer(Modifier.height(12.dp))
+            GuardrailPasswordField(
+                value = newPassword,
+                onValueChange = { newPassword = it; error = null },
+                label = "New password",
+                helper = "At least 12 characters. Changing it signs you out everywhere.",
+            )
+            Spacer(Modifier.height(20.dp))
+            GuardrailPrimaryButton(
+                text = if (submitting) "Saving…" else "Set new password",
+                enabled = code.isNotBlank() && newPassword.isNotBlank(),
+                loading = submitting,
+                onClick = {
+                    val digits = code.filter { it.isDigit() }
+                    if (digits.length != 8) {
+                        error = "Enter the 8 digits from the email."
+                    } else {
+                        onSetPassword(digits, newPassword)
+                    }
+                },
+            )
+            GuardrailTextButton(
+                text = "Send a new code",
+                onClick = { onRequestCode(codeSentTo) },
+                enabled = !submitting,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            GuardrailTextButton(
+                text = "Use a different email",
+                onClick = {
+                    code = ""
+                    newPassword = ""
+                    onUseDifferentEmail()
+                },
+                enabled = !submitting,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            Text(
+                "No email? Check spam, then send a new code. Only the newest code works.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

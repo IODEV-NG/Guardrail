@@ -46,6 +46,7 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
     "device_alert",
     "invitation",
     "relationship_notice",
+    "password_reset",
 )
 
 # Why a relationship notice was sent. These tell a contact that monitoring was
@@ -56,6 +57,7 @@ RELATIONSHIP_NOTICE_REASONS: tuple[str, ...] = (
     "notifications_paused",
     "contact_revoked",
     "contact_removed",
+    "account_deleted",
 )
 
 # Closed wire enum for client events. Severity and notification eligibility are
@@ -76,6 +78,7 @@ NOTIFICATION_CLASSES: tuple[str, ...] = (
     "recovery",
     "invitation",
     "relationship",
+    "password_reset",
 )
 
 # Per-class consent/permission defaults. Optional classes are off.

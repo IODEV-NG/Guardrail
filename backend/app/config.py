@@ -68,6 +68,19 @@ class Settings(BaseSettings):
     auth_register_limit_per_ip: int = Field(default=5, ge=1, le=1000)
     auth_refresh_limit_per_ip: int = Field(default=30, ge=1, le=1000)
 
+    # --- Password reset (ADR-0017) -----------------------------------------
+    # Codes are eight digits, so guessing is bounded online: per code by the
+    # attempt cap, per account and per IP by the confirm limits below.
+    password_reset_code_ttl_minutes: int = Field(default=30, ge=5, le=240)
+    password_reset_max_attempts: int = Field(default=5, ge=1, le=20)
+    password_reset_request_limit_per_account: int = Field(default=3, ge=1, le=100)
+    password_reset_request_limit_per_ip: int = Field(default=10, ge=1, le=1000)
+    password_reset_confirm_limit_per_account: int = Field(default=10, ge=1, le=1000)
+    password_reset_confirm_limit_per_ip: int = Field(default=20, ge=1, le=1000)
+
+    # --- Account deletion (ADR-0018) ---------------------------------------
+    account_delete_limit_per_account: int = Field(default=5, ge=1, le=100)
+
     # --- Devices (M4) ------------------------------------------------------
     # The specification defines no device limit; this is an abuse control.
     max_devices_per_account: int = Field(default=10, ge=1, le=100)
